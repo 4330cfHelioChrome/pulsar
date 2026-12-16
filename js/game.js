@@ -16,7 +16,14 @@ let parts=[],rings=[],pops=[],bolts=[],buttons=[];
 const bestKey=m=>m==='daily'?'pulsar.daily.'+today():'pulsar.best.'+track.id;
 const bestOf=t=>store.get('pulsar.best.'+t.id,0);
 {const o=store.get('pulsar.best',null);if(o!=null&&store.get('pulsar.best.neon',null)==null)store.set('pulsar.best.neon',o)}
-function clockSec(){return AC?AC.currentTime-(AC.outputLatency||AC.baseLatency||0):performance.now()/1000}
+// Time (s) of the audio currently leaving the speakers. currentTime only advances per audio buffer,
+// so interpolate from the last output timestamp with performance.now() for ms-accurate judging.
+function clockSec(at){
+  const now=at??performance.now();
+  if(!AC)return now/1000;
+  if(AC.state==='running'&&AC.getOutputTimestamp){const ts=AC.getOutputTimestamp();if(ts.performanceTime>0)return ts.contextTime+(now-ts.performanceTime)/1000}
+  return AC.currentTime-(AC.outputLatency||AC.baseLatency||0)-(performance.now()-now)/1000;
+}
 function startDemo(){
   demo=newRun('free',true);
   if(mus.preview&&AC){demo.t0=mus.t0;demo.audio=true}else{demo.t0=performance.now()/1000+0.3;demo.audio=false}
@@ -143,22 +150,34 @@ function hit(R){
   for(const e of R.ents)if(e.k===1&&Math.hypot(e.x-R.x,e.y-R.y)<120){e.dead=true;burst(e.x,e.y,4,'255,80,110',3)}
   if(R.hp<=0){R.hp=0;gameOver()}else pop('-HARMONY','255,90,120',26,R.x+20,R.y);
 }
-function doPulse(R){
-  const b=R.beat,od=b<R.odUntil;if(b<R.cool)return;
-  if(!od){if(R.ch<1){if(!R.demo){SFX.empty();pop('EMPTY','200,200,220',20,R.x+24,R.y-26)}R.cool=b+0.25;return}R.ch-=1}
-  const off=Math.abs(b-Math.round(b))*SPB;
-  let q=od?0:PULSE.findIndex(P=>off<=P.w);if(q<0)q=2;
-  const P=PULSE[q];R.cool=b+0.4;R.pulses++;R.lastPulseQ=q;
+// auto: pulses fired by overdrive or the demo pilot. tb: exact beat of the key/tap press.
+function doPulse(R,auto,tb){
+  const b=R.beat,od=b<R.odUntil,jb=tb??b;
+  if(!auto){
+    if(od)return;                      // overdrive already pulses every beat
+    if(jb<R.cool){                     // pressed again too soon: mashing is punished, never rewarded
+      R.cool=Math.max(R.cool,jb+0.5);R.od=Math.max(0,R.od-0.05);
+      if(jb>=(R.spamMsg||-9)){R.spamMsg=jb+1;SFX.empty();pop('TOO FAST','255,140,170',20,R.x+24,R.y-26)}
+      return;
+    }
+    if(R.ch<1){SFX.empty();pop('EMPTY','200,200,220',20,R.x+24,R.y-26);R.cool=jb+0.25;return}
+    R.ch-=1;
+  }
+  const off=Math.abs(jb-Math.round(jb))*SPB;
+  const q=auto?0:PULSE.findIndex(P=>off<=P.w);
+  const P=PULSE[q];R.cool=jb+(q===3?0.75:0.4);if(!auto){R.pulses++;R.lastPulseQ=q}
   ring(R.x,R.y,P.c,P.r/0.45/30*1.15,0.45,q===0?10:6);ring(R.x,R.y,P.c,P.r/0.45/30*1.15,0.35,0,true);
-  if(q===0){R.perfects++;addCombo(R,5);R.od=Math.min(1,R.od+0.12);fx.bgPunch=1;fx.flash=Math.max(fx.flash,0.12);fx.flashC='255,240,150'}
+  if(q===0&&!auto){R.perfects++;addCombo(R,5);R.od=Math.min(1,R.od+0.12)}
+  if(q===0){fx.bgPunch=1;fx.flash=Math.max(fx.flash,0.12);fx.flashC='255,240,150'}
   else if(q===1){addCombo(R,2);R.od=Math.min(1,R.od+0.05)}
-  if(!R.demo){SFX.pulse(q);pop(P.n,P.c,q===0?32:24,R.x+24,R.y-26);addScore(R,[100,40,10][q]*R.mult)}
+  if(!R.demo){if(q===3)SFX.empty();else SFX.pulse(q);if(!auto)pop(P.n,P.c,q===0?32:24,R.x+24,R.y-26);addScore(R,[100,40,10,0][q]*R.mult)}
+  if(q===3){R.combo=Math.floor(R.combo/2);return}   // off-beat: fizzles, converts nothing, halves combo
   R.chain=0;R.chainT=0.6;
   for(const e of R.ents){
     const d=Math.hypot(e.x-R.x,e.y-R.y);if(d>P.r)continue;
     if(e.k===1){convert(R,e,d/P.r*0.12);bolt(R,e)}else e.mag=1;
   }
-  if(R.od>=1&&!od){R.od=0;R.odUntil=b+8;if(!R.demo){fx.banner={t:0,a:'OVERDRIVE',b:'every pulse is perfect · double score'};SFX.od();fx.flash=0.7;fx.flashC='255,255,255';fx.zoom=0.06}}
+  if(R.od>=1&&!od&&!auto){R.od=0;R.odUntil=b+8;if(!R.demo){fx.banner={t:0,a:'OVERDRIVE',b:'auto-pulse every beat · double score'};SFX.od();fx.flash=0.7;fx.flashC='255,255,255';fx.zoom=0.06}}
 }
 function convert(R,e,delay){if(e.k!==1)return;e.k=2;e.chain=delay;e.mag=1;R.chain++;R.converted++;R.chainT=0.6}
 function onPhase(R,p){
@@ -184,8 +203,8 @@ function step(R,db,dt){
   const b0=R.beat,b=(R.beat+=db),fb=Math.floor(b),p=phaseOf(fb);
   R.pulse=b>=0?Math.exp(-(b-fb)*5):0;
   for(let k=Math.floor(b0)+1;k<=fb;k++){spawnBeat(R,k);
-    if(R.demo&&k%2===0)doPulse(R);
-    if(!R.demo&&b<R.odUntil)doPulse(R)}
+    if(R.demo&&k%2===0)doPulse(R,true);
+    if(!R.demo&&k<R.odUntil)doPulse(R,true)}
   if(p>R.phase){R.phase=p;onPhase(R,p)}
   // movement
   if(R.demo)autoSteer(R);
@@ -236,7 +255,7 @@ const ACT=['Space','Enter','KeyJ','KeyK','KeyZ','KeyX'];
 const MOVE=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'];
 function toView(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*(cv.width/r.width)/S,y:(e.clientY-r.top)*(cv.height/r.height)/S}}
 function hitBtn(pt){return pt&&buttons.find(b=>pt.x>=b.x&&pt.x<=b.x+b.w&&pt.y>=b.y&&pt.y<=b.y+b.h)}
-function press(pt){
+function press(pt,evT){
   initAudio();if(AC&&AC.state==='suspended'&&!(state==='play'&&paused))AC.resume();
   if(state==='menu'){
     const b=hitBtn(pt);
@@ -248,7 +267,7 @@ function press(pt){
     SFX.ui();return startRun(b.id==='daily'?'daily':'free');
   }
   if(state==='over'){if(performance.now()-overAt<700)return;const b=pt?hitBtn(pt):{id:'retry'};if(!b)return;if(b.id==='menu')return toMenu();if(b.id==='retry'){SFX.ui();return startRun(run.mode)}return}
-  if(state==='play'){if(paused){const b=pt?hitBtn(pt):{id:'resume'};if(b&&b.id==='menu')return toMenu();if(b&&b.id==='resume')setPause(false);return}if(run.beat>-0.5)doPulse(run)}
+  if(state==='play'){if(paused){const b=pt?hitBtn(pt):{id:'resume'};if(b&&b.id==='menu')return toMenu();if(b&&b.id==='resume')setPause(false);return}if(run.beat>-0.5)doPulse(run,false,(clockSec(evT)-run.t0)/SPB)}
 }
 function toggleMute(){muted=!muted;store.set('pulsar.mute',muted);if(out)out.gain.value=muted?0:1}
 cv.addEventListener('pointerdown',e=>{
@@ -256,7 +275,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'){input.mouse=true;input.px=pt.x;input.py=pt.y;input.ox=input.oy=0}
   else if(input.moveId==null){input.touch=true;input.moveId=e.pointerId;input.px=pt.x;input.py=pt.y;input.ox=input.oy=0;if(run&&state==='play'){input.ox=run.x-pt.x;input.oy=run.y-pt.y}}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
-  press(pt);
+  press(pt,e.timeStamp);
 });
 cv.addEventListener('pointermove',e=>{const pt=toView(e);
   if(e.pointerType==='mouse'){input.px=pt.x;input.py=pt.y;input.ox=input.oy=0;input.mouse=true}
@@ -273,7 +292,7 @@ addEventListener('keydown',e=>{
   if(MOVE.includes(e.code)){input.keys[e.code]=true;e.preventDefault();return}
   if(ACT.includes(e.code)){e.preventDefault();if(e.repeat)return;
     if(state==='menu'){initAudio();SFX.ui();return startRun('free')}
-    return press(null)}
+    return press(null,e.timeStamp)}
   if(e.code==='KeyM')toggleMute();
   if(e.code==='KeyR'&&state==='play'&&!paused)startRun(run.mode);
   if(e.code==='KeyP'&&state==='play')setPause(!paused);
