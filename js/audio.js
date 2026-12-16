@@ -1,20 +1,36 @@
-// Pulsar - WebAudio synth engine, music sequencer, sound effects
+// Pulsar - WebAudio synth engine, pattern sequencer, sound effects, spectrum analyser
 'use strict';
-// ---------- audio ----------
-let AC=null,out,comp,music,sfxBus,bassBus,delayIn,noiseBuf,muted=store.get('pulsar.mute',false);
+let AC=null,out,comp,music,sfxBus,bassBus,delayIn,delayNode,noiseBuf,analyser,muted=store.get('pulsar.mute',false);
+const freq=new Uint8Array(128);
+const fft={bass:0,mid:0,high:0,live:false};
 function initAudio(){
   if(AC)return;
   try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null;return}
   comp=AC.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=4;
   out=AC.createGain();out.gain.value=muted?0:1;comp.connect(out);out.connect(AC.destination);
+  analyser=AC.createAnalyser();analyser.fftSize=256;analyser.smoothingTimeConstant=0.72;comp.connect(analyser);
   music=AC.createGain();music.gain.value=0.55;music.connect(comp);
   sfxBus=AC.createGain();sfxBus.gain.value=0.5;sfxBus.connect(comp);
   bassBus=AC.createGain();bassBus.connect(music);
   delayIn=AC.createGain();delayIn.gain.value=0.3;
-  const dl=AC.createDelay(1);dl.delayTime.value=SPB*0.75;const fb=AC.createGain();fb.gain.value=0.35;
-  delayIn.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(music);
+  delayNode=AC.createDelay(1.5);delayNode.delayTime.value=SPB*0.75;const fb=AC.createGain();fb.gain.value=0.35;
+  const dlf=AC.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=3500;
+  delayIn.connect(delayNode);delayNode.connect(dlf);dlf.connect(fb);fb.connect(delayNode);dlf.connect(music);
   noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
   const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+// read the live spectrum once per frame (falls back to a beat-shaped fake when silent)
+function readSpectrum(pulse,dt){
+  const k=Math.min(1,dt*14);
+  if(AC&&analyser&&!muted&&AC.state==='running'){
+    analyser.getByteFrequencyData(freq);fft.live=true;
+    let b=0,m=0,h=0;for(let i=1;i<5;i++)b+=freq[i];for(let i=6;i<30;i++)m+=freq[i];for(let i=30;i<90;i++)h+=freq[i];
+    fft.bass=lerp(fft.bass,b/4/255,k);fft.mid=lerp(fft.mid,m/24/255,k);fft.high=lerp(fft.high,h/60/255,k);
+  }else{
+    fft.live=false;const t=performance.now()/1000;
+    for(let i=0;i<128;i++)freq[i]=Math.max(0,(150-i)*0.9*(0.45+0.55*pulse)*(0.6+0.4*Math.abs(Math.sin(i*0.7+t*3))));
+    fft.bass=lerp(fft.bass,0.25+0.6*pulse,k);fft.mid=lerp(fft.mid,0.3+0.3*pulse,k);fft.high=lerp(fft.high,0.25,k);
+  }
 }
 function gn(dest){const n=AC.createGain();n.gain.value=0;n.connect(dest);return n}
 function env(n,t,a,peak,d){n.gain.setValueAtTime(0.0001,t);n.gain.exponentialRampToValueAtTime(peak,t+a);n.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
@@ -25,17 +41,31 @@ function noise(t,dur,type,f,vol,q,dest,loop){
   const n=gn(dest),fl=filt(type,f,q,n);s.connect(fl);env(n,t,0.002,vol,dur);
   s.start(t,Math.random()*0.5);s.stop(t+dur+0.05);return{fl,n};
 }
+// ---------- instruments (flavoured by the current track) ----------
 const I={
-  kick(t){const n=gn(music);env(n,t,0.002,0.95,0.38);const o=osc('sine',155,t,0.45,n);o.frequency.exponentialRampToValueAtTime(42,t+0.13);
+  kick(t,v){const T=track,n=gn(music),tail=T.kickTail;env(n,t,0.002,0.95*v,tail);
+    const o=osc(T.chip?'square':'sine',T.chip?220:155,t,tail+0.05,T.chip?filt('lowpass',900,1,n):n);o.frequency.exponentialRampToValueAtTime(T.chip?55:42,t+(T.chip?0.07:0.13));
     bassBus.gain.setValueAtTime(0.15,t);bassBus.gain.linearRampToValueAtTime(1,t+0.2)},
-  hat(t,v){noise(t,0.045,'highpass',7500,0.2*v,1,music)},
-  snare(t,v){noise(t,0.17,'bandpass',1900,0.55*v,0.7,music);const n=gn(music);env(n,t,0.002,0.25*v,0.09);const o=osc('triangle',230,t,0.12,n);o.frequency.exponentialRampToValueAtTime(130,t+0.1)},
-  bass(t,m,dur){const n=gn(bassBus);env(n,t,0.005,0.3,dur);const f=filt('lowpass',2200,6,n);f.frequency.setValueAtTime(2400,t);f.frequency.exponentialRampToValueAtTime(240,t+dur);
-    osc('sawtooth',mtof(m),t,dur,f);const o=osc('sawtooth',mtof(m),t,dur,f);o.detune.value=9},
-  pluck(t,m,v){const n=gn(music);n.connect(delayIn);env(n,t,0.003,v,0.22);const f=filt('lowpass',4000,2,n);f.frequency.setValueAtTime(4200,t);f.frequency.exponentialRampToValueAtTime(800,t+0.2);osc('square',mtof(m),t,0.25,f)},
-  lead(t,m,dur){const n=gn(music);n.connect(delayIn);env(n,t,0.01,0.075,dur);const f=filt('lowpass',3400,1,n);
-    const a=osc('sawtooth',mtof(m),t,dur,f);a.detune.value=-11;const b=osc('sawtooth',mtof(m),t,dur,f);b.detune.value=11},
-  pad(t,tones,dur){for(const m of tones){const n=gn(music);n.gain.setValueAtTime(0,t);n.gain.linearRampToValueAtTime(0.028,t+0.5);n.gain.linearRampToValueAtTime(0,t+dur);osc('triangle',mtof(m-12),t,dur,n)}},
+  hat(t,v){noise(t,track.chip?0.03:0.045,'highpass',track.chip?9000:7500,0.2*v,1,music)},
+  ohat(t,v){noise(t,0.22,'highpass',6500,0.14*v,1,music)},
+  snare(t,v){const T=track;
+    if(T.clap){for(let i=0;i<3;i++)noise(t+i*0.011,i===2?0.16:0.02,'bandpass',1300,0.5*v,1.2,music);return}
+    if(T.chip){noise(t,0.09,'highpass',2500,0.45*v,1,music);return}
+    const big=T.bigSnare,ns=noise(t,big?0.32:0.17,'bandpass',big?1500:1900,0.55*v,0.7,music);if(big)ns.n.connect(delayIn);
+    const n=gn(music);env(n,t,0.002,0.25*v,0.09);const o=osc('triangle',230,t,0.12,n);o.frequency.exponentialRampToValueAtTime(130,t+0.1)},
+  bass(t,m,dur,v){const T=track,n=gn(bassBus);env(n,t,0.005,0.3*v,dur);
+    if(T.reese){const f=filt('lowpass',520,3,n);for(const d of [-16,0,16]){const o=osc('sawtooth',mtof(m),t,dur,f);o.detune.value=d}return}
+    const f=filt('lowpass',2200,6,n);f.frequency.setValueAtTime(T.chip?3000:2400,t);f.frequency.exponentialRampToValueAtTime(T.chip?1200:240,t+dur);
+    osc(T.bassWave,mtof(m),t,dur,f);const o=osc(T.bassWave,mtof(m),t,dur,f);o.detune.value=9},
+  pluck(t,m,v){const n=gn(music);n.connect(delayIn);env(n,t,0.003,v,track.chip?0.12:0.22);const f=filt('lowpass',4000,2,n);f.frequency.setValueAtTime(4200,t);f.frequency.exponentialRampToValueAtTime(800,t+0.2);osc(track.arpWave,mtof(m),t,0.25,f)},
+  stab(t,tones,v){const n=gn(music);n.connect(delayIn);env(n,t,0.004,0.09*v,0.16);const f=filt('lowpass',2400,3,n);f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(500,t+0.18);for(const m of tones)osc('sawtooth',mtof(m),t,0.2,f)},
+  lead(t,m,dur){const T=track,n=gn(music);n.connect(delayIn);env(n,t,0.01,T.leadWave==='square'?0.05:0.075,dur);const f=filt('lowpass',3400,1,n);
+    for(const d of [-11,11]){const o=osc(T.leadWave,mtof(m),t,dur,f);o.detune.value=d;
+      if(T.vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.5;lg.gain.value=14;l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+dur+0.05)}}},
+  pad(t,tones,dur){const w=track.padWave,vol=w==='sawtooth'?0.012:w==='sine'?0.04:0.028;
+    const dest=w==='sawtooth'?filt('lowpass',1400,0.7,music):music;
+    for(const m of tones){const n=gn(dest);n.gain.setValueAtTime(0,t);n.gain.linearRampToValueAtTime(vol,t+0.5);n.gain.linearRampToValueAtTime(0,t+dur);osc(w,mtof(m-12),t,dur,n)}},
+  perc(t,v){const n=gn(music);env(n,t,0.002,0.3*v,0.14);const o=osc('sine',320,t,0.16,n);o.frequency.exponentialRampToValueAtTime(140,t+0.12)},
   sweep(t,dur){const s=noise(t,dur,'bandpass',300,0.3,2,music,true);s.n.gain.cancelScheduledValues(t);s.n.gain.setValueAtTime(0.001,t);s.n.gain.linearRampToValueAtTime(0.28,t+dur);s.n.gain.linearRampToValueAtTime(0,t+dur+0.03);s.fl.frequency.setValueAtTime(300,t);s.fl.frequency.exponentialRampToValueAtTime(9000,t+dur)},
   crash(t){noise(t,1.5,'highpass',2500,0.32,0.7,music)},
   boom(t){const n=gn(music);env(n,t,0.003,0.9,0.9);const o=osc('sine',75,t,1,n);o.frequency.exponentialRampToValueAtTime(28,t+0.8)},
@@ -43,49 +73,47 @@ const I={
 };
 const SFX={
   play(type,f,f2,dur,vol){if(!AC)return;const t=AC.currentTime;const n=gn(sfxBus);env(n,t,0.004,vol,dur);const o=osc(type,f,t,dur,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur)},
-  pick(i,gold){const m=PENTA[i%PENTA.length];this.play('triangle',mtof(m),0,0.18,0.35);this.play('square',mtof(m+12),0,0.08,0.06);if(gold){this.play('triangle',mtof(m+7),0,0.3,0.25);this.play('sine',mtof(m+19),0,0.4,0.15)}},
-  up(m){if(!AC)return;const t=AC.currentTime;[0,4,7,12].forEach((k,i)=>{const n=gn(sfxBus);env(n,t+i*0.045,0.004,0.22,0.15);osc('square',mtof(72+m+k),t+i*0.045,0.2,n)})},
-  tick(){this.play('sine',2400,0,0.03,0.04)},
-  gate(close){if(!AC)return;noise(AC.currentTime,0.12,'bandpass',close?7000:4500,0.25,3,sfxBus);this.play('sine',close?2637:1760,0,0.12,0.12)},
+  pick(i){const sc=track.scale,m=sc[i%sc.length]+12+(Math.floor(i/sc.length)%2)*12;this.play('triangle',mtof(m),0,0.18,0.3);this.play('square',mtof(m+12),0,0.06,0.05)},
+  up(m){if(!AC)return;const t=AC.currentTime,r=track.scale[0]+12;[0,4,7,12].forEach((k,i)=>{const n=gn(sfxBus);env(n,t+i*0.045,0.004,0.22,0.15);osc('square',mtof(r+m+k),t+i*0.045,0.2,n)})},
   hit(){if(!AC)return;noise(AC.currentTime,0.45,'lowpass',900,0.8,1,sfxBus);this.play('sawtooth',220,45,0.4,0.35)},
   over(){this.play('sawtooth',440,35,1.1,0.3);this.play('square',220,20,1.2,0.12)},
-  rank(){if(!AC)return;const t=AC.currentTime;[57,64,69,76].forEach((m,i)=>{const n=gn(sfxBus);env(n,t+i*0.06,0.005,0.2,0.5);osc('sawtooth',mtof(m),t+i*0.06,0.55,n)})},
-  ui(){this.play('triangle',1320,1980,0.08,0.18)}
+  rank(){if(!AC)return;const t=AC.currentTime,r=track.scale[0];[0,7,12,19].forEach((k,i)=>{const n=gn(sfxBus);env(n,t+i*0.06,0.005,0.2,0.5);osc('sawtooth',mtof(r+k),t+i*0.06,0.55,n)})},
+  ui(){this.play('triangle',1320,1980,0.08,0.18)},
+  tick(){this.play('sine',2200,0,0.03,0.05)},
+  pulse(q){if(!AC)return;const t=AC.currentTime,r=track.scale[5]||69;
+    if(q===0){[0,7,12].forEach((k,i)=>{const n=gn(sfxBus);env(n,t+i*0.03,0.004,0.22,0.3);osc('sawtooth',mtof(r+k),t+i*0.03,0.35,n)});noise(t,0.3,'bandpass',5000,0.25,2,sfxBus)}
+    else if(q===1){this.play('triangle',mtof(r+7),mtof(r+19),0.18,0.3);noise(t,0.15,'bandpass',3500,0.18,2,sfxBus)}
+    else this.play('triangle',mtof(r-5),mtof(r-12),0.12,0.2)},
+  conv(i){const sc=track.scale;this.play('sine',mtof(sc[i%sc.length]+24),0,0.09,0.09)},
+  od(){if(!AC)return;const t=AC.currentTime,r=track.scale[0];[0,4,7,11,12,16,19,24].forEach((k,i)=>{const n=gn(sfxBus);env(n,t+i*0.04,0.004,0.18,0.25);osc('square',mtof(r+k),t+i*0.04,0.3,n)})},
+  empty(){this.play('square',110,0,0.08,0.15)}
 };
-const PROG=[{r:45,t:[57,60,64,69]},{r:41,t:[53,57,60,65]},{r:48,t:[55,60,64,67]},{r:43,t:[55,59,62,67]}];
-const leadCache={};
-function leadPat(p){
-  if(leadCache[p])return leadCache[p];
-  const r=mulberry(p*977+31),sc=[57,60,62,64,67,69,72,74,76];let i=4;const a=[];
-  for(let k=0;k<16;k++){if(r()<0.68){i=clamp(i+Math.round((r()*2-1)*2.2),0,sc.length-1);a.push(sc[i]+12)}else a.push(null)}
-  a[0]=a[0]||69+12;return leadCache[p]=a;
-}
-const mus={step:0,next:0};
-function playStep(step,t){
+// ---------- sequencer ----------
+const vel=(pat,i)=>{const c=pat&&pat[i];return c==='x'?1:c==='o'?0.55:0};
+const PERC='...x.....x....x.';
+const mus={step:0,next:0,t0:0,preview:false};
+// lvl: forced intensity for the menu preview (no build-ups or drops)
+function playStep(step,t,lvl){
   if(step<0){if(step%4===0)I.click(t);return}
-  const beat=step>>2,s=step&3,p=phaseOf(beat),ib=beat%PB,L=Math.min(p,5),ch=PROG[(beat>>2)%4];
-  const build=ib>=28,cut=build&&ib>=30;
-  if(ib===0&&s===0&&p>0){I.crash(t);I.boom(t)}
-  if(s===0&&!cut)I.kick(t);
-  if(s===0&&beat%4===0)I.pad(t,ch.t,4*SPB);
+  const T=track,beat=step>>2,s=step&3,st=step%16,p=phaseOf(beat),ib=beat%PB,L=lvl!=null?lvl:Math.min(p,5);
+  const ch=T.prog[Math.floor(beat/4)%T.prog.length],build=lvl==null&&ib>=28,cut=build&&ib>=30;
+  let v;
+  if(lvl==null&&ib===0&&s===0&&p>0){I.crash(t);I.boom(t)}
+  if(!cut&&(v=vel(T.kick,st)))I.kick(t,v);
+  if(st===0&&beat%4===0)I.pad(t,ch[1],4*SPB);
   if(build){if(ib>=30||s%2===0)I.snare(t,0.35+((ib-28)*4+s)/16*0.6);if(ib===28&&s===0)I.sweep(t,4*SPB)}
-  else if(L>=1&&s===0&&beat%2===1)I.snare(t,0.9);
-  if(L>=2)I.hat(t,s===2?1:0.45);else if(s===2)I.hat(t,L?0.9:0.45);
-  if(!cut&&(L>=2?s!==0:s===2))I.bass(t,ch.r,SPB/4*0.9);
-  if(L>=1&&(L>=2||s%2===0)){const seq=[0,1,2,3,2,1,3,2];I.pluck(t,ch.t[seq[step%8]]+12,L>=3?0.085:0.06)}
+  else if(L>=1&&(v=vel(T.snare,st)))I.snare(t,v*0.9);
+  if((v=vel(L>=2?T.hat2:T.hat,st)))I.hat(t,L?v:v*0.6);
+  if(L>=1&&(v=vel(T.ohat,st)))I.ohat(t,v);
+  if(!cut&&(v=vel(L>=2?T.bass2:T.bass,st)))I.bass(t,ch[0]+T.bassOct,SPB/4*T.bassLen,v);
+  if(L>=1&&(v=vel(T.arp,st))&&(L>=2||s%2===0))I.pluck(t,ch[1][T.arpSeq[step%T.arpSeq.length]%4]+(T.arpOct||0),(L>=3?0.085:0.06)*v);
+  if(L>=1&&(v=vel(T.stab,st)))I.stab(t,ch[1],v);
   if(L>=3&&s%2===0&&!build){const n=leadPat(p)[(beat%8)*2+(s>>1)];if(n!=null)I.lead(t,n,SPB/2*0.9)}
+  if(L>=4&&!build&&(v=vel(PERC,st)))I.perc(t,v);
 }
 setInterval(()=>{
-  if(!AC||state!=='play'||paused)return;
-  while(mus.next<AC.currentTime+0.12){playStep(mus.step,mus.next);mus.next+=SPB/4;mus.step++}
+  if(!AC||paused)return;
+  const live=state==='play',prev=state==='menu'&&mus.preview;
+  if(!live&&!prev)return;
+  while(mus.next<AC.currentTime+0.12){playStep(mus.step,mus.next,prev?3:null);mus.next+=SPB/4;mus.step++}
 },25);
-
-
-// extra sound effects
-SFX.pulse=function(q){if(!AC)return;const t=AC.currentTime;
-  if(q===0){[0,7,12].forEach((k,i)=>{const n=gn(sfxBus);env(n,t+i*0.03,0.004,0.22,0.3);osc('sawtooth',mtof(69+k),t+i*0.03,0.35,n)});noise(t,0.3,'bandpass',5000,0.25,2,sfxBus)}
-  else if(q===1){this.play('triangle',mtof(76),mtof(88),0.18,0.3);noise(t,0.15,'bandpass',3500,0.18,2,sfxBus)}
-  else this.play('triangle',mtof(64),mtof(57),0.12,0.2)};
-SFX.conv=function(i){this.play('sine',mtof(PENTA[i%PENTA.length]+12),0,0.09,0.09)};
-SFX.od=function(){if(!AC)return;const t=AC.currentTime;[0,4,7,11,12,16,19,24].forEach((k,i)=>{const n=gn(sfxBus);env(n,t+i*0.04,0.004,0.18,0.25);osc('square',mtof(60+k),t+i*0.04,0.3,n)})};
-
