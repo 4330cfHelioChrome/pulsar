@@ -10,7 +10,7 @@ function newRun(mode,demo){
 }
 let state='menu',paused=false,run=null,demo=null,overAt=0,rankPlayed=false;
 let selTrack=clamp(store.get('pulsar.track',0)|0,0,TRACKS.length-1);
-const input={keys:{},px:null,py:null,ox:0,oy:0,touch:false,mouse:false};
+const input={keys:{},px:null,py:null,ox:0,oy:0,touch:false,mouse:false,moveId:null};
 const fx={shake:0,flash:0,flashC:'255,255,255',glitch:0,banner:null,hue:0,zoom:0,hurt:0};
 let parts=[],rings=[],pops=[],bolts=[],buttons=[];
 const bestKey=m=>m==='daily'?'pulsar.daily.'+today():'pulsar.best.'+track.id;
@@ -150,7 +150,7 @@ function doPulse(R){
   let q=od?0:PULSE.findIndex(P=>off<=P.w);if(q<0)q=2;
   const P=PULSE[q];R.cool=b+0.4;R.pulses++;R.lastPulseQ=q;
   ring(R.x,R.y,P.c,P.r/0.45/30*1.15,0.45,q===0?10:6);ring(R.x,R.y,P.c,P.r/0.45/30*1.15,0.35,0,true);
-  if(q===0){R.perfects++;addCombo(R,5);R.od=Math.min(1,R.od+0.12);fx.shake=Math.max(fx.shake,7);fx.zoom=Math.max(fx.zoom,0.025);fx.flash=Math.max(fx.flash,0.12);fx.flashC='255,240,150'}
+  if(q===0){R.perfects++;addCombo(R,5);R.od=Math.min(1,R.od+0.12);fx.bgPunch=1;fx.flash=Math.max(fx.flash,0.12);fx.flashC='255,240,150'}
   else if(q===1){addCombo(R,2);R.od=Math.min(1,R.od+0.05)}
   if(!R.demo){SFX.pulse(q);pop(P.n,P.c,q===0?32:24,R.x+24,R.y-26);addScore(R,[100,40,10][q]*R.mult)}
   R.chain=0;R.chainT=0.6;
@@ -234,7 +234,7 @@ function step(R,db,dt){
 // ---------- input ----------
 const ACT=['Space','Enter','KeyJ','KeyK','KeyZ','KeyX'];
 const MOVE=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'];
-function toView(e){return{x:e.clientX*DPR/S,y:e.clientY*DPR/S}}
+function toView(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*(cv.width/r.width)/S,y:(e.clientY-r.top)*(cv.height/r.height)/S}}
 function hitBtn(pt){return pt&&buttons.find(b=>pt.x>=b.x&&pt.x<=b.x+b.w&&pt.y>=b.y&&pt.y<=b.y+b.h)}
 function press(pt){
   initAudio();if(AC&&AC.state==='suspended'&&!(state==='play'&&paused))AC.resume();
@@ -247,19 +247,22 @@ function press(pt){
     if(b.id.startsWith('trk'))return chooseTrack(+b.id.slice(3));
     SFX.ui();return startRun(b.id==='daily'?'daily':'free');
   }
-  if(state==='over'){if(performance.now()-overAt<700)return;const b=hitBtn(pt);if(b&&b.id==='menu')return toMenu();SFX.ui();return startRun(run.mode)}
-  if(state==='play'){if(paused){const b=hitBtn(pt);if(b&&b.id==='menu')return toMenu();return setPause(false)}if(run.beat>-0.5)doPulse(run)}
+  if(state==='over'){if(performance.now()-overAt<700)return;const b=pt?hitBtn(pt):{id:'retry'};if(!b)return;if(b.id==='menu')return toMenu();if(b.id==='retry'){SFX.ui();return startRun(run.mode)}return}
+  if(state==='play'){if(paused){const b=pt?hitBtn(pt):{id:'resume'};if(b&&b.id==='menu')return toMenu();if(b&&b.id==='resume')setPause(false);return}if(run.beat>-0.5)doPulse(run)}
 }
 function toggleMute(){muted=!muted;store.set('pulsar.mute',muted);if(out)out.gain.value=muted?0:1}
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();const pt=toView(e);
   if(e.pointerType==='mouse'){input.mouse=true;input.px=pt.x;input.py=pt.y;input.ox=input.oy=0}
-  else{input.touch=true;input.px=pt.x;input.py=pt.y;if(run&&state==='play'){input.ox=run.x-pt.x;input.oy=run.y-pt.y}}
+  else if(input.moveId==null){input.touch=true;input.moveId=e.pointerId;input.px=pt.x;input.py=pt.y;input.ox=input.oy=0;if(run&&state==='play'){input.ox=run.x-pt.x;input.oy=run.y-pt.y}}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   press(pt);
 });
-cv.addEventListener('pointermove',e=>{const pt=toView(e);if(e.pointerType==='mouse'||e.buttons){input.px=pt.x;input.py=pt.y;if(e.pointerType==='mouse'){input.ox=input.oy=0;input.mouse=true}}});
-cv.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')input.px=null});
+cv.addEventListener('pointermove',e=>{const pt=toView(e);
+  if(e.pointerType==='mouse'){input.px=pt.x;input.py=pt.y;input.ox=input.oy=0;input.mouse=true}
+  else if(e.pointerId===input.moveId){input.px=pt.x;input.py=pt.y}});
+const endTouch=e=>{if(e.pointerId===input.moveId){input.moveId=null;input.px=null}};
+cv.addEventListener('pointerup',endTouch);cv.addEventListener('pointercancel',endTouch);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
   if(state==='menu'){
@@ -288,7 +291,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(tr
 let last=performance.now();
 function update(dt){
   fx.shake*=Math.exp(-dt*8);fx.flash=Math.max(0,fx.flash-dt*2.2);fx.glitch=Math.max(0,fx.glitch-dt);
-  fx.zoom*=Math.exp(-dt*6);fx.hurt=Math.max(0,fx.hurt-dt*1.5);
+  fx.zoom*=Math.exp(-dt*6);fx.bgPunch=(fx.bgPunch||0)*Math.exp(-dt*8);fx.hurt=Math.max(0,fx.hurt-dt*1.5);
   if(fx.banner){fx.banner.t+=dt;if(fx.banner.t>2.4)fx.banner=null}
   let R=run;
   const adv=(R,nb)=>{let db=nb-R.beat;if(db<=0)return;if(db>0.5){R.beat=nb-0.5;db=0.5}const n=Math.ceil(db/0.05);for(let i=0;i<n;i++){step(R,db/n,dt/n);if(!R.demo&&state!=='play')break}};
