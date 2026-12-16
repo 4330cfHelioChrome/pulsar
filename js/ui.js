@@ -163,7 +163,7 @@ function drawOver(){
     centerText(String(s[1]),x+cw/2,y+26,24,'#fff');centerText(s[0],x+cw/2,y+50,12,'rgba(255,255,255,0.55)',s=>FU(s,700))});
   g.globalAlpha=pin;
   if(t>0.7){const bw=Math.min(240,pw*0.36);btn('retry',cx-bw-10,cy+170,bw,56,'RETRY',true);btn('menu',cx+10,cy+170,bw,56,'MENU',false);
-    centerText('space / tap to retry  ·  esc for menu',cx,cy+250,13,'rgba(255,255,255,0.45)',FU)}
+    centerText('space to retry  ·  esc for menu',cx,cy+250,13,'rgba(255,255,255,0.45)',FU)}
   g.restore();g.globalAlpha=1;
 }
 const hexRgb=h=>{const n=parseInt(h.slice(1),16);return`${n>>16&255},${n>>8&255},${n&255}`};
@@ -179,9 +179,11 @@ function drawPause(){
 function draw(){
   buttons=[];const R=state==='menu'?demo:run;
   g.setTransform(1,0,0,1,0,0);g.fillStyle='#05030c';g.fillRect(0,0,cv.width,cv.height);
-  const sh=fx.shake,ox=(Math.random()-0.5)*sh,oy=(Math.random()-0.5)*sh,z=1+R.pulse*0.008+fft.bass*0.006+fx.zoom;
+  const sh=state==='play'?Math.min(fx.shake,12):fx.shake,ox=(Math.random()-0.5)*sh,oy=(Math.random()-0.5)*sh,z=1+R.pulse*0.008+fft.bass*0.006+fx.zoom+(fx.bgPunch||0)*0.03;
   g.setTransform(S*z,0,0,S*z,ox*S+(1-z)*cv.width/2,oy*S+(1-z)*cv.height/2);
-  drawBG(R);drawEnts(R);if(state!=='over')drawPlayer(R);drawFX();
+  drawBG(R);
+  g.setTransform(S,0,0,S,ox*S,oy*S);
+  drawEnts(R);if(state!=='over')drawPlayer(R);drawFX();
   g.setTransform(S,0,0,S,0,0);
   drawOverlays(R);
   if(state==='play'||state==='over')drawHUD(R);
