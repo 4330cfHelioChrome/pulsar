@@ -10,8 +10,8 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 - **Blue notes**: collect for score, combo and harmony (health).
 - **Red shards**: hitting one costs 22 harmony and resets the multiplier. You lose only when harmony reaches 0.
 - **Pulse gimmick**: shards inside a pulse turn gold, fly to you, and convert nearby shards in chain reactions.
-- **Timing**: a white ring closes on every beat. Pulse on it: PERFECT (radius 230) > GREAT (165) > GOOD (95).
-- **Overdrive**: PERFECT pulses fill the meter. When full: 8 beats of automatic perfect pulses and double score.
+- **Timing**: a white ring closes on every beat. Pulse on it: PERFECT > GREAT > GOOD > MISS (see below).
+- **Overdrive**: your own PERFECT/GREAT pulses fill the meter. When full: 8 beats of automatic pulses and double score.
 
 ## Structure
 - Music: 5 tracks synthesized live with WebAudio by a pattern sequencer (no audio files):
@@ -28,7 +28,12 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 - Phases: 32 beats each. The last 4 beats build up (rewards only, countdown), then the drop. Each phase raises density, shard ratio and speed, and changes the palette.
 - Procedural formations (seeded): burst, spiral, rain (with a note gap), snake (reward stream), bloom, comet (aimed). Telegraphed 1 beat ahead.
 - Daily Run: same seed and track for everyone on the same date. Best scores are saved per track in localStorage.
-- Timing windows are in milliseconds (PERFECT ±50 ms, GREAT ±100 ms), so every tempo feels the same.
+- Timing windows are in milliseconds, so every tempo feels the same: PERFECT ±40 ms (radius 230), GREAT ±75 ms (160), GOOD ±110 ms (100), otherwise MISS.
+- A MISS fizzles (converts nothing), halves the combo and locks pulsing for 0.75 beat. Pressing again during the cooldown is "TOO FAST": no pulse, the lock extends and the overdrive meter drains, so mashing scores almost nothing.
+- Presses are judged at the input event's own timestamp against the audio output clock (`getOutputTimestamp`), not at the next frame.
+- Overdrive auto-pulses every beat for 8 beats but those pulses never refill the meter, so it always ends.
+
+Measured with bots over 80 s: doing nothing ~4k, mashing ~4k, random tapping ~60k, on-beat tapping ~300k+.
 - Ranks: D / C 8k / B 30k / A 80k / S 180k / SS 350k.
 
 ## Visuals
