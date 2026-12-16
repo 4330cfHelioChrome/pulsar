@@ -14,22 +14,43 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 - **Overdrive**: PERFECT pulses fill the meter. When full: 8 beats of automatic perfect pulses and double score.
 
 ## Structure
-- Music: synthesized live with WebAudio at 128 BPM (kick, bass, hats, snare, arp, lead, pad, build-up sweep, drop).
+- Music: 5 tracks synthesized live with WebAudio by a pattern sequencer (no audio files):
+
+  | Track | Genre | BPM | Flavour |
+  |---|---|---|---|
+  | Neon Drive | Trance | 128 | rolling offbeat bass, square arps |
+  | Bitstorm | Chiptune | 140 | square-wave bass/leads, short noise drums |
+  | Deep Current | House | 122 | claps, open hats, chord stabs |
+  | Hyperdrive | Drum & Bass | 172 | two-step breaks, detuned reese bass |
+  | Solar Wind | Synthwave | 108 | big snare with echo, vibrato lead |
+
+  Each track has its own palette, entity speed (so fast tempos stay fair) and best score. Layers are added per phase (kick/bass → snare/arp → full hats/bass → lead → percussion).
 - Phases: 32 beats each. The last 4 beats build up (rewards only, countdown), then the drop. Each phase raises density, shard ratio and speed, and changes the palette.
 - Procedural formations (seeded): burst, spiral, rain (with a note gap), snake (reward stream), bloom, comet (aimed). Telegraphed 1 beat ahead.
-- Daily Run: same seed for everyone on the same date. Best scores are saved in localStorage.
+- Daily Run: same seed and track for everyone on the same date. Best scores are saved per track in localStorage.
+- Timing windows are in milliseconds (PERFECT ±50 ms, GREAT ±100 ms), so every tempo feels the same.
 - Ranks: D / C 8k / B 30k / A 80k / S 180k / SS 350k.
 
+## Visuals
+- Live audio spectrum (WebAudio AnalyserNode) drives the edge equalizer bars, the logo ring, the camera zoom and the nebula brightness.
+- 3D starfield that warps in Overdrive, drifting nebula clouds, tunnel rings, vignette and scanlines.
+- Telegraphs: point attacks show a reticle with a countdown arc; edge attacks (rain, comet) flash a warning band on that edge.
+- Chain lightning between converted shards, shard motion trails, ship thruster particles, red edge pulse at low harmony.
+- Menu: beat-bouncing logo, track carousel with live preview (click anywhere to hear the selected track), how-to-play strip.
+- Glass-panel HUD: segmented harmony bar, overdrive meter, multiplier ring, phase progress, now-playing panel. Narrow/portrait screens get a compact layout.
+
 ## Keys
-M mute · P / Esc pause · R restart · Esc on results returns to the menu.
+Menu: ← / → change track, Space play, D daily run. In game: M mute · P / Esc pause · R restart · Esc on pause/results returns to the menu.
 
 ## Files
 - `index.html` - page shell; loads the CSS and scripts in order.
 - `css/style.css` - full-screen canvas styling.
-- `js/core.js` - canvas sizing, utilities, constants (tempo, phases, ranks).
-- `js/audio.js` - WebAudio synth instruments, music sequencer, sound effects.
-- `js/game.js` - run state, procedural formations, gameplay rules, input, update loop.
-- `js/render.js` - sprites and all drawing (background, entities, HUD, menus).
+- `js/core.js` - canvas sizing, utilities, constants (phases, ranks, timing windows).
+- `js/tracks.js` - the 5 music tracks as data (patterns, chords, palettes) and track switching.
+- `js/audio.js` - WebAudio synth instruments, pattern sequencer, spectrum analyser, sound effects.
+- `js/game.js` - run state, procedural formations, gameplay rules, menu preview, input, update loop.
+- `js/render.js` - sprites, overlays, starfield, background, entities, player and effects.
+- `js/ui.js` - HUD, menu, results and pause screens, frame loop.
 - `js/main.js` - boot.
 - `.github/workflows/pages.yml` - deploys the site to GitHub Pages on every push to `main`.
 
