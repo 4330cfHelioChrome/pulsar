@@ -39,6 +39,12 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 - Menu: beat-bouncing logo, track carousel with live preview (click anywhere to hear the selected track), how-to-play strip.
 - Glass-panel HUD: segmented harmony bar, overdrive meter, multiplier ring, phase progress, now-playing panel. Narrow/portrait screens get a compact layout.
 
+## Input notes
+- Clicks/taps are mapped through the canvas's real on-screen box, so buttons hit correctly on mobile browsers whose toolbars change the viewport height.
+- On the results and pause screens only the buttons react to clicks/taps (Space = retry/resume, Esc = menu), so a stray tap never restarts a run.
+- Touch: the first finger steers (relative drag); extra fingers only pulse and never move the ship.
+- Camera zoom/punch effects apply to the background layer only; the ship always stays exactly under the cursor.
+
 ## Keys
 Menu: ← / → change track, Space play, D daily run. In game: M mute · P / Esc pause · R restart · Esc on pause/results returns to the menu.
 
