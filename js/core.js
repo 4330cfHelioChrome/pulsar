@@ -40,4 +40,4 @@ const SR=9;           // shard radius
 const NOTE_R=24;      // note pickup radius
 const MAGNET=90;      // note magnet radius
 // timing windows in seconds from the nearest beat
-const PULSE=[{n:'PERFECT',w:0.05,r:230,c:'255,240,120'},{n:'GREAT',w:0.1,r:165,c:'120,255,220'},{n:'GOOD',w:99,r:95,c:'180,200,255'}];
+const PULSE=[{n:'PERFECT',w:0.04,r:230,c:'255,240,120'},{n:'GREAT',w:0.075,r:160,c:'120,255,220'},{n:'GOOD',w:0.11,r:100,c:'180,200,255'},{n:'MISS',w:99,r:40,c:'170,170,200'}];
