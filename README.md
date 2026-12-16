@@ -1,6 +1,8 @@
 # Pulsar
 
-A single-file neon rhythm arcade game (`index.html`, no build, no assets). Open it in a browser.
+A neon rhythm arcade game in plain HTML, CSS and JavaScript (no build step, no assets).
+
+Play: https://4330cfheliochrome.github.io/pulsar/
 
 ## Core loop
 - **Move**: mouse / drag (touch) / arrow keys or WASD.
@@ -20,3 +22,20 @@ A single-file neon rhythm arcade game (`index.html`, no build, no assets). Open 
 
 ## Keys
 M mute · P / Esc pause · R restart · Esc on results returns to the menu.
+
+## Files
+- `index.html` - page shell; loads the CSS and scripts in order.
+- `css/style.css` - full-screen canvas styling.
+- `js/core.js` - canvas sizing, utilities, constants (tempo, phases, ranks).
+- `js/audio.js` - WebAudio synth instruments, music sequencer, sound effects.
+- `js/game.js` - run state, procedural formations, gameplay rules, input, update loop.
+- `js/render.js` - sprites and all drawing (background, entities, HUD, menus).
+- `js/main.js` - boot.
+- `.github/workflows/pages.yml` - deploys the site to GitHub Pages on every push to `main`.
+
+The scripts are classic (non-module) scripts that share globals, so their order in `index.html` matters.
+They also run straight from `file://` without a server.
+
+## Deploy
+1. Repository Settings -> Pages -> Build and deployment -> Source: **GitHub Actions**.
+2. Push to `main` (or run the workflow manually from the Actions tab).
