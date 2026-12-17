@@ -165,14 +165,16 @@ function draw(){
   drawBG(R);
   g.setTransform(S,0,0,S,ox*S,oy*S);
   drawMode(R);drawEnts(R);if(state!=='over')drawPlayer(R);drawFX();
+  postWorld(R);
   g.setTransform(S,0,0,S,0,0);
   drawOverlays(R);
   if(state==='play'||state==='over')drawHUD(R);
   drawBanner();
   if(fx.flash>0){g.fillStyle=ink(fx.flash*0.3);g.fillRect(0,0,VW,viewH)}
   // emphasis by inversion: the whole frame flips during overdrive, on a hit and on a drop
-  if(state==='play'&&!paused&&(R.beat<R.odUntil||fx.hurt>0.88||fx.portal>0.9))invert();
+  if(state==='play'&&!paused&&(R.beat<R.odUntil||fx.hurt>0.88))invert();
   if(state==='menu')drawMenu();if(state==='over')drawOver();if(state==='play'&&paused)drawPause();
+  g.setTransform(S,0,0,S,0,0);postScreen();
   if(fx.glitch>0){g.setTransform(1,0,0,1,0,0);for(let i=0;i<8;i++){const h=Math.random()*cv.height*0.08,y=Math.random()*cv.height,dx=(Math.random()-0.5)*90*fx.glitch*DPR;g.drawImage(cv,0,y,cv.width,h,dx,y,cv.width,h)}}
 }
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(frame)}
