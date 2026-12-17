@@ -1,6 +1,6 @@
 # Pulsar
 
-A neon rhythm arcade game in plain HTML, CSS and JavaScript (no build step, no assets).
+A monochrome rhythm arcade game in plain HTML, CSS and JavaScript (no build step, no assets).
 
 Play: https://4330cfheliochrome.github.io/pulsar/
 
@@ -17,7 +17,7 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 - RUNNER rhythm: each bar uses a rhythm pattern (quarter, eighth and dotted notes; harder sets in later RUNNER phases), arranged in A A B A phrases so the 4-bar rhythm can be learned. Obstacles alternate rails, so the rule is simple: flip on the beat each obstacle reaches you. A flip up to ~90 ms late still clears it. Notes sit on the rail you are on between flips.
 - ORBIT is predictable: lasers fire only on beats 0 and 2 of each 8-beat cycle (only 0 in the first ORBIT phase), aimed exactly where you will be, with a 2-beat telegraph. Reverse before they fire. Rings leave the core on beat 4 and cross the orbit on beat 6, and a blue arc on the orbit marks where the gap will pass. Normal rings: keep going. From phase 6, every other ring shows a ⟲ mark: reverse on the next beat and you end up back in the gap. The inward rings and random laser offsets were removed.
 - Bot check (100 s): a bot that follows these rules takes 0 hits in RUNNER and ORBIT (Neon Drive and Hyperdrive 172 BPM, up to phase 9). Idle and mash bots die in RUNNER.
-- At each portal, leftover shards turn into gold notes that fly to you.
+- At each portal, leftover shards turn into reward pluses that fly to you.
 - Bot check (100 s): idle and mashing die in phase 2; a bot that reacts to hazards on the beat survives all 6 phases.
 
 ## Core loop
@@ -25,7 +25,7 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 - **Pulse**: click / tap / Space. 3 charges, refill 1 per 2 beats.
 - **Blue notes**: collect for score, combo and harmony (health).
 - **Red shards**: hitting one costs 22 harmony and resets the multiplier. You lose only when harmony reaches 0.
-- **Pulse gimmick**: shards inside a pulse turn gold, fly to you, and convert nearby shards in chain reactions.
+- **Pulse gimmick**: shards inside a pulse become reward pluses, fly to you, and convert nearby shards in chain reactions.
 - **Timing**: a white ring closes on every beat. Pulse on it: PERFECT > GREAT > GOOD > MISS (see below).
 - **Overdrive**: your own PERFECT/GREAT pulses fill the meter. When full: 8 beats of automatic pulses and double score.
 
@@ -53,16 +53,20 @@ Measured with bots over 80 s: doing nothing ~4k, mashing ~4k, random tapping ~60
 - Ranks: D / C 8k / B 30k / A 80k / S 180k / SS 350k.
 
 ## Favicon
-- `img/favicon.svg` (neon pulsar ring), `img/favicon-32.png` and `img/apple-touch-icon.png` (180 px, rendered from the SVG). The Pages workflow copies `img/`.
+- `img/favicon.svg` (monochrome ship mark: ink diamond in a crosshair), `img/favicon-32.png` and `img/apple-touch-icon.png` (180 px, rendered from the SVG). The Pages workflow copies `img/`.
 
-## Visuals
-- Live audio spectrum (WebAudio AnalyserNode) drives the edge equalizer bars, the logo ring, the camera zoom and the nebula brightness.
-- 3D starfield that warps in Overdrive, drifting nebula clouds, tunnel rings, vignette and scanlines.
-- Telegraphs: point attacks show a reticle with a countdown arc; edge attacks (rain, comet) flash a warning band on that edge.
-- Chain lightning between converted shards, shard motion trails, ship thruster particles, red edge pulse at low harmony.
-- Menu: beat-bouncing logo, track carousel with live preview (click anywhere to hear the selected track), how-to-play strip.
-- Glass-panel HUD: segmented harmony bar, overdrive meter, multiplier ring, phase progress, now-playing panel. Narrow/portrait screens get a compact layout (the mode chip moves under the harmony panel).
-- Typography: **Unbounded** (headlines, numbers) + **Sora** (UI text) from Google Fonts. Small caps labels are letter-spaced, large text gets a soft drop shadow, headlines have a chromatic split with a gradient face, and score popups have a glowing outline. Track names, banners and result numbers shrink to fit their space.
+## Theme: SIGNAL (monochrome)
+The whole game uses one ink (`#eceae4`) on one paper (`#090909`). No hue anywhere. Defined in `js/theme.js`.
+- **Meaning by form, not colour:** hazards (shards, spikes, pillars, lasers) are *solid ink*. Safe things (notes, ring gaps) are *outlines*. Converted shards are bold plus signs in a square. Warnings (edge attacks, laser lanes, runner walls) are *45° hatching*.
+- **Emphasis by inversion:** during Overdrive the whole frame inverts (paper becomes ink), and it flashes inverted on a hit and on each phase drop. PERFECT pops up as an inverted tag.
+- **Type:** **Syne** 800 for display (logo, banners, ranks, track names) and **JetBrains Mono** for numbers, letter-spaced caps labels and body text (Google Fonts).
+- **Layout:** Swiss-style hairlines, corner-bracket frames, index numbers (01 / 02 / 03), rectangular buttons (primary = ink block with an arrow, secondary = hairline; hover inverts). No rounded glass panels or gradients.
+- **Menu:** left column has the logo with a live oscilloscope line, tagline, PLAY / DAILY RUN and a mode legend. The right column is a track table (index, name, genre, BPM, best); the selected row is an inverted block. Phones stack the same parts.
+- **HUD:** beat ticks along the top edge (phase progress), mono score and best, multiplier with a combo hairline, a 20-segment harmony bar and an overdrive line, a mode tag (`02 RUNNER`) and now playing in the bottom left.
+- **Results:** a large rank letter with a progress line to the next rank, score count-up, NEW BEST tag and a stats table with dotted leaders.
+- **World:** dot grid, hairline tunnel, dust specks, spectrum tick rows, film grain and vignette. Low harmony closes the frame in with a pulsing black edge and heavier grain. The ship is a paper diamond with an ink rim, and the beat guide is a closing square.
+- **Runner:** a numbered bar grid like a score, hatched walls outside the lane, and a marker on the judgement line for the next obstacle to flip for.
+- **Orbit:** an ink core with a spectrum crown, a double hairline orbit with beat ticks, hatched laser lanes with a countdown, and an outlined bracket for the ring gap.
 
 ## Music wind-down (tape stop)
 - When the song stops (game over, or switching tracks in the menu) it does not cut off: tempo stretches, pitch slides down (more than an octave), a lowpass filter closes, echo swells and the volume fades. That takes 2.2 s at game over and 0.5 s on a track change.
@@ -82,11 +86,12 @@ Menu: ← / → change track, Space play, D daily run. In game: M mute · P / Es
 - `img/` - favicon (SVG, 32 px PNG, 180 px apple-touch icon).
 - `css/style.css` - full-screen canvas styling.
 - `js/core.js` - canvas sizing, utilities, constants (phases, ranks, timing windows).
+- `js/theme.js` - SIGNAL theme: palette, fonts, text helpers, frames, buttons, tags, hatching, grain, oscilloscope line, inversion.
 - `js/tracks.js` - the 5 music tracks as data (patterns, chords, palettes) and track switching.
 - `js/audio.js` - WebAudio synth instruments, pattern sequencer, spectrum analyser, sound effects.
 - `js/modes.js` - DRIFT/RUNNER/ORBIT: mode switching, positioning, track-driven obstacle generation, collisions, demo pilot, mode drawing.
 - `js/game.js` - run state, DRIFT formations, gameplay rules, menu preview, input, update loop.
-- `js/render.js` - sprites, overlays, starfield, background, entities, player and effects.
+- `js/render.js` - background, dust, entities, player, effects and overlays in the monochrome style.
 - `js/ui.js` - HUD, menu, results and pause screens, frame loop.
 - `js/main.js` - boot.
 - `.github/workflows/pages.yml` - deploys the site to GitHub Pages on every push to `main`.
