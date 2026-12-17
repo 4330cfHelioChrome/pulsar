@@ -1,6 +1,6 @@
 // Pulsar - WebAudio synth engine, pattern sequencer, sound effects, spectrum analyser
 'use strict';
-let AC=null,out,comp,music,musicLP,musicVol,tapeOn=false,sfxBus,bassBus,delayIn,delayNode,noiseBuf,analyser,muted=store.get('pulsar.mute',false);
+let AC=null,out,comp,music,musicLP,musicVol,tapeOn=false,sfxBus,bassBus,duck,delayIn,delayNode,noiseBuf,analyser,muted=store.get('pulsar.mute',false);
 const freq=new Uint8Array(128);
 const fft={bass:0,mid:0,high:0,live:false};
 function initAudio(){
@@ -13,6 +13,7 @@ function initAudio(){
   musicLP=AC.createBiquadFilter();musicLP.type='lowpass';musicLP.frequency.value=20000;musicLP.Q.value=0.9;music.connect(musicLP);musicVol=AC.createGain();musicLP.connect(musicVol);musicVol.connect(comp);
   sfxBus=AC.createGain();sfxBus.connect(comp);applyVolumes();
   bassBus=AC.createGain();bassBus.connect(music);
+  duck=AC.createGain();duck.connect(music); // sidechain bus for chords and pads: dips on every kick
   delayIn=AC.createGain();delayIn.gain.value=0.3;
   delayNode=AC.createDelay(1.5);delayNode.delayTime.value=SPB*0.75;const fb=AC.createGain();fb.gain.value=0.35;
   const dlf=AC.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=3500;
@@ -51,7 +52,8 @@ function noise(t,dur,type,f,vol,q,dest,loop){
 const I={
   kick(t,v){const T=track,n=gn(music),tail=T.kickTail;env(n,t,0.002,0.95*v,tail);
     const o=osc(T.chip?'square':'sine',T.chip?220:155,t,tail+0.05,T.chip?filt('lowpass',900,1,n):n);o.frequency.exponentialRampToValueAtTime(T.chip?55:42,t+(T.chip?0.07:0.13));
-    bassBus.gain.setValueAtTime(0.15,t);bassBus.gain.linearRampToValueAtTime(1,t+0.2)},
+    bassBus.gain.setValueAtTime(0.15,t);bassBus.gain.linearRampToValueAtTime(1,t+0.2);
+    duck.gain.setValueAtTime(0.22,t);duck.gain.linearRampToValueAtTime(1,t+Math.min(0.32,SPB*0.6))},
   hat(t,v){noise(t,track.chip?0.03:0.045,'highpass',track.chip?9000:7500,0.2*v,1,music)},
   ohat(t,v){noise(t,0.22,'highpass',6500,0.14*v,1,music)},
   snare(t,v){const T=track;
@@ -59,18 +61,38 @@ const I={
     if(T.chip){noise(t,0.09,'highpass',2500,0.45*v,1,music);return}
     const big=T.bigSnare,ns=noise(t,big?0.32:0.17,'bandpass',big?1500:1900,0.55*v,0.7,music);if(big)ns.n.connect(delayIn);
     const n=gn(music);env(n,t,0.002,0.25*v,0.09);const o=osc('triangle',230,t,0.12,n);o.frequency.exponentialRampToValueAtTime(130,t+0.1)},
-  bass(t,m,dur,v){const T=track,n=gn(bassBus);env(n,t,0.005,0.3*v,dur);
+  bass(t,m,dur,v,wob){const T=track,n=gn(bassBus);env(n,t,0.005,0.3*v,dur);
+    if(wob){const f=filt('lowpass',600,7,n),l=AC.createOscillator(),lg=AC.createGain();l.type='triangle';l.frequency.value=wob;lg.gain.value=520;l.connect(lg);lg.connect(f.frequency);l.start(t);l.stop(t+dur+0.05);
+      for(const d of [-14,0,14]){const o=osc('sawtooth',mtof(m),t,dur,f);o.detune.value=d}osc('sine',mtof(m-12),t,dur,n);return}
     if(T.reese){const f=filt('lowpass',520,3,n);for(const d of [-16,0,16]){const o=osc('sawtooth',mtof(m),t,dur,f);o.detune.value=d}return}
     const f=filt('lowpass',2200,6,n);f.frequency.setValueAtTime(T.chip?3000:2400,t);f.frequency.exponentialRampToValueAtTime(T.chip?1200:240,t+dur);
     osc(T.bassWave,mtof(m),t,dur,f);const o=osc(T.bassWave,mtof(m),t,dur,f);o.detune.value=9},
-  pluck(t,m,v){const n=gn(music);n.connect(delayIn);env(n,t,0.003,v,track.chip?0.12:0.22);const f=filt('lowpass',4000,2,n);f.frequency.setValueAtTime(4200,t);f.frequency.exponentialRampToValueAtTime(800,t+0.2);osc(track.arpWave,mtof(m),t,0.25,f)},
+  pluck(t,m,v,cut=4200){const n=gn(music);n.connect(delayIn);env(n,t,0.003,v,track.chip?0.12:0.22);const f=filt('lowpass',4000,2,n);f.frequency.setValueAtTime(cut,t);f.frequency.exponentialRampToValueAtTime(800,t+0.2);osc(track.arpWave,mtof(m),t,0.25,f)},
   stab(t,tones,v){const n=gn(music);n.connect(delayIn);env(n,t,0.004,0.09*v,0.16);const f=filt('lowpass',2400,3,n);f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(500,t+0.18);for(const m of tones)osc('sawtooth',mtof(m),t,0.2,f)},
-  lead(t,m,dur){const T=track,n=gn(music);n.connect(delayIn);env(n,t,0.01,T.leadWave==='square'?0.05:0.075,dur);const f=filt('lowpass',3400,1,n);
-    for(const d of [-11,11]){const o=osc(T.leadWave,mtof(m),t,dur,f);o.detune.value=d;
+  lead(t,m,dur,v=1){const T=track,n=gn(music);n.connect(delayIn);const a=(T.leadWave==='square'?0.06:T.leadWave==='triangle'?0.08:0.085)*v;
+    n.gain.setValueAtTime(0.0001,t);n.gain.exponentialRampToValueAtTime(a,t+0.012);n.gain.setValueAtTime(a,t+Math.max(0.02,dur-0.06));n.gain.exponentialRampToValueAtTime(0.0001,t+dur+0.12);
+    const f=filt('lowpass',3800,1.2,n);f.frequency.setValueAtTime(6000,t);f.frequency.exponentialRampToValueAtTime(2600,t+0.25);
+    const sub=osc('triangle',mtof(m-12),t,dur+0.12,n);
+    for(const d of [-13,0,13]){const o=osc(T.leadWave,mtof(m),t,dur+0.12,f);o.detune.value=d;
       if(T.vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.5;lg.gain.value=14;l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+dur+0.05)}}},
-  pad(t,tones,dur){const w=track.padWave,vol=w==='sawtooth'?0.012:w==='sine'?0.04:0.028;
-    const dest=w==='sawtooth'?filt('lowpass',1400,0.7,music):music;
+  pad(t,tones,dur,k=1){const w=track.padWave,vol=(w==='sawtooth'?0.012:w==='sine'?0.04:0.028)*k;
+    const dest=w==='sawtooth'?filt('lowpass',1400,0.7,duck):duck;
     for(const m of tones){const n=gn(dest);n.gain.setValueAtTime(0,t);n.gain.linearRampToValueAtTime(vol,t+0.5);n.gain.linearRampToValueAtTime(0,t+dur);osc(w,mtof(m-12),t,dur,n)}},
+  // supersaw chord: 3 detuned voices per tone (square for chip), into the sidechain bus
+  saw(t,tones,dur,v=1,cut=5200){const n=AC.createGain();n.connect(duck);const a=0.021*v,w=track.chordWave||'sawtooth';
+    n.gain.setValueAtTime(0.0001,t);n.gain.exponentialRampToValueAtTime(a,t+0.006);n.gain.setValueAtTime(a,t+dur*0.7);n.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    const f=filt('lowpass',cut,0.7,n);f.frequency.setValueAtTime(cut*1.6,t);f.frequency.exponentialRampToValueAtTime(cut,t+0.12);
+    for(const m of [...tones,tones[0]+12])for(const d of (w==='square'?[0]:[-17,0,17])){const o=osc(w,mtof(m),t,dur,f);o.detune.value=d}},
+  // vocal chop: a saw through two vowel formants, with a little pitch scoop
+  chop(t,m,dur,v=1,vow=0){const n=AC.createGain();n.connect(music);n.connect(delayIn);const d=Math.min(dur,SPB*0.45),V=[[730,1090],[530,1840],[570,840]][vow%3];
+    n.gain.setValueAtTime(0.0001,t);n.gain.exponentialRampToValueAtTime(0.5*v,t+0.008);n.gain.setValueAtTime(0.5*v,t+d*0.6);n.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    const f1=filt('bandpass',V[0],6,n),f2=filt('bandpass',V[1],9,n),o=osc('sawtooth',mtof(m),t,d,f1);o.connect(f2);
+    o.frequency.setValueAtTime(mtof(m-1),t);o.frequency.exponentialRampToValueAtTime(mtof(m),t+0.035)},
+  // FM bell / e-piano for verses and breakdowns
+  bell(t,m,dur,v=1){const n=gn(music);n.connect(delayIn);const d=Math.min(1.8,dur+0.5);env(n,t,0.003,0.11*v,d);
+    const c=osc('sine',mtof(m),t,d,n),mo=AC.createOscillator(),mg=AC.createGain();mo.frequency.value=mtof(m)*2;
+    mg.gain.setValueAtTime(mtof(m)*1.6,t);mg.gain.exponentialRampToValueAtTime(mtof(m)*0.04,t+d);mo.connect(mg);mg.connect(c.frequency);mo.start(t);mo.stop(t+d+0.05)},
+  down(t,dur){const s=noise(t,dur,'bandpass',8000,0.22,1.5,music,true);s.fl.frequency.setValueAtTime(8000,t);s.fl.frequency.exponentialRampToValueAtTime(200,t+dur)},
   perc(t,v){const n=gn(music);env(n,t,0.002,0.3*v,0.14);const o=osc('sine',320,t,0.16,n);o.frequency.exponentialRampToValueAtTime(140,t+0.12)},
   sweep(t,dur){const s=noise(t,dur,'bandpass',300,0.3,2,music,true);s.n.gain.cancelScheduledValues(t);s.n.gain.setValueAtTime(0.001,t);s.n.gain.linearRampToValueAtTime(0.28,t+dur);s.n.gain.linearRampToValueAtTime(0,t+dur+0.03);s.fl.frequency.setValueAtTime(300,t);s.fl.frequency.exponentialRampToValueAtTime(9000,t+dur)},
   crash(t){noise(t,1.5,'highpass',2500,0.32,0.7,music)},
@@ -103,7 +125,7 @@ const tapeK=t=>mus.stop?clamp((t-mus.stop.t0)/mus.stop.dur,0,1):0;
 const tapeDet=t=>-1700*Math.pow(tapeK(t),1.25);
 function windDown(dur){
   if(!AC||mus.stop)return;
-  const t=AC.currentTime,lvl=state==='menu'&&mus.preview?3:null;
+  const t=AC.currentTime,lvl=state==='menu'&&mus.preview?'drop':null;
   mus.stop={t0:t,dur,lvl};
   music.gain.cancelScheduledValues(t);music.gain.setValueAtTime(Math.max(music.gain.value,0.0002),t);
   music.gain.linearRampToValueAtTime(music.gain.value*0.75,t+dur*0.55);music.gain.exponentialRampToValueAtTime(0.0001,t+dur);
@@ -117,24 +139,53 @@ function musicReset(gain){
   delayIn.gain.cancelScheduledValues(t);delayIn.gain.setValueAtTime(0.3,t);
   music.gain.cancelScheduledValues(t);music.gain.setValueAtTime(gain,t);
 }
-// lvl: forced intensity for the menu preview (no build-ups or drops)
-function playStep(step,t,lvl){
+// ---------- song form: every 32-beat phase is one 8-bar section ----------
+// phase 0 intro, then verse · verse · drop · breakdown · drop 2 · boss drop, repeating
+const SONG=['verse','verse','drop','break','drop2','boss'];
+const secOf=p=>p<=0?'intro':SONG[p%6];
+const DROP={drop:1,drop2:1,boss:1};
+const hitLen=(pat,st)=>{let l=1;while(st+l<16&&pat[st+l]!=='x')l++;return l};
+// force: a section name played in a loop (menu preview), without builds or fills
+function playStep(step,t,force){
   if(step<0){if(step%4===0)I.click(t);return}
-  const T=track,beat=step>>2,s=step&3,st=step%16,p=phaseOf(beat),ib=beat%PB,L=lvl!=null?lvl:Math.min(p,5);
-  const ch=T.prog[Math.floor(beat/4)%T.prog.length],build=lvl==null&&ib>=28,cut=build&&ib>=30;
-  let v;
-  if(lvl==null&&ib===0&&s===0&&p>0){I.crash(t);I.boom(t)}
-  if(!cut&&(v=vel(T.kick,st)))I.kick(t,v);
-  if(st===0&&beat%4===0)I.pad(t,ch[1],4*SPB);
+  const T=track,beat=step>>2,s=step&3,st=step%16,p=phaseOf(beat),ib=beat%PB,bar=ib>>2,pos=ib*4+s;
+  const sec=force||secOf(p),next=force?sec:secOf(p+1),drop=!!DROP[sec],brk=sec==='break',intro=sec==='intro',verse=sec==='verse';
+  const ch=T.prog[Math.floor(beat/4)%T.prog.length],last=!force&&bar===7,build=last&&!!DROP[next],cut=build&&ib>=30;
+  let v,e;
+  // section starts: crash, and a sub boom into every drop
+  if(!force&&ib===0&&s===0&&p>0){I.crash(t);if(drop)I.boom(t)}
+  if(last&&!build&&ib===28&&s===0&&next==='break')I.down(t,4*SPB);
+  // drums. The breakdown keeps a soft pulse so the beat stays readable for play
+  const kickOn=!cut&&(!brk||bar>=4);
+  if(kickOn&&(v=vel(brk?'x...x...x...x...':T.kick,st)))I.kick(t,v*(brk||intro&&bar<4?0.6:1));
   if(build){if(ib>=30||s%2===0)I.snare(t,0.35+((ib-28)*4+s)/16*0.6);if(ib===28&&s===0)I.sweep(t,4*SPB)}
-  else if(L>=1&&(v=vel(T.snare,st)))I.snare(t,v*0.9);
-  if((v=vel(L>=2?T.hat2:T.hat,st)))I.hat(t,L?v:v*0.6);
-  if(L>=1&&(v=vel(T.ohat,st)))I.ohat(t,v);
-  if(!cut&&(v=vel(L>=2?T.bass2:T.bass,st)))I.bass(t,ch[0]+T.bassOct,SPB/4*T.bassLen,v);
-  if(L>=1&&(v=vel(T.arp,st))&&(L>=2||s%2===0))I.pluck(t,ch[1][T.arpSeq[step%T.arpSeq.length]%4]+(T.arpOct||0),(L>=3?0.085:0.06)*v);
-  if(L>=1&&(v=vel(T.stab,st)))I.stab(t,ch[1],v);
-  if(L>=3&&s%2===0&&!build){const n=leadPat(p)[(beat%8)*2+(s>>1)];if(n!=null)I.lead(t,n,SPB/2*0.9)}
-  if(L>=4&&!build&&(v=vel(PERC,st)))I.perc(t,v);
+  else if(brk){if(bar>=2&&(v=vel('....x.......x...',st)))I.snare(t,0.45);if(bar===6&&s===0)I.snare(t,0.25+(ib-24)*0.06)}
+  else if(!(intro&&bar<4)&&(v=vel(T.snare,st)))I.snare(t,v*0.9);
+  if(brk&&bar<4){if(s===0)I.hat(t,0.5)}
+  else if((v=vel(drop?T.hat2:T.hat,st)))I.hat(t,intro?v*0.6:v);
+  if(drop&&(v=vel(T.ohat,st)))I.ohat(t,v);
+  if((sec==='drop2'||sec==='boss')&&!build&&(v=vel(PERC,st)))I.perc(t,v);
+  // bass: boss drops wobble in eighths
+  const bassOn=!cut&&!(intro&&bar<4)&&!(brk&&bar<4);
+  if(bassOn){
+    if(sec==='boss'){if(st%8===0)I.bass(t,ch[0]+T.bassOct,SPB*2*0.95,1,2/SPB)}
+    else if((v=vel(drop?T.bass2:T.bass,st)))I.bass(t,ch[0]+T.bassOct,SPB/4*T.bassLen,v);
+  }
+  // harmony: pads everywhere (quieter in drops), supersaw chords in drops, arps in verses/intro/drop 2
+  if(st===0&&beat%4===0)I.pad(t,ch[1],4*SPB,drop?0.5:brk?1.4:1);
+  if(drop&&!cut&&T.saw[st]==='x')I.saw(t,ch[1],hitLen(T.saw,st)*SPB/4*0.92,sec==='boss'?1.15:1,sec==='drop'&&bar<1?2600:5200);
+  const arpOn=T.arp&&(verse||intro||sec==='drop2'||(brk&&bar>=4))&&(v=vel(T.arp,st));
+  if(arpOn&&(!intro||s%2===0))I.pluck(t,ch[1][T.arpSeq[step%T.arpSeq.length]%4]+(T.arpOct||0),(drop?0.05:0.06)*v,intro?600+bar*500:brk?1800:4200);
+  if((verse||drop)&&(v=vel(T.stab,st)))I.stab(t,ch[1],v);
+  // melodies
+  if(build&&ib>=30)return;
+  if(drop&&(e=melody(T,'hook')[pos])){const d=e.l*SPB/4;I.lead(t,e.m,d,sec==='drop'?1:1.1);
+    if(T.chop&&sec!=='drop')I.chop(t,e.m+12,d,0.9,bar>>1);
+    if(sec==='drop2'&&!T.chop)I.pluck(t,e.m+12,0.05)}
+  if(sec==='drop2'&&(e=melody(T,'verse')[pos]))I.bell(t,e.m+12,e.l*SPB/4,0.5);
+  if((verse||intro)&&(e=melody(T,'verse')[pos]))I.bell(t,e.m,e.l*SPB/4,intro?0.7:1);
+  if(verse&&p%6===1&&bar>=4&&(e=melody(T,'hook')[pos])&&T.chop)I.chop(t,e.m,e.l*SPB/4,0.5,0); // second verse teases the hook
+  if(brk&&(e=melody(T,'hook')[pos]))I.bell(t,e.m,e.l*SPB/4,bar<4?0.8:1);
 }
 setInterval(()=>{
   if(!AC||paused)return;
@@ -146,5 +197,5 @@ setInterval(()=>{
   }
   const live=state==='play',prev=state==='menu'&&mus.preview;
   if(!live&&!prev)return;
-  while(mus.next<AC.currentTime+0.12){playStep(mus.step,mus.next,prev?3:null);mus.next+=SPB/4;mus.step++}
+  while(mus.next<AC.currentTime+0.12){playStep(mus.step,mus.next,prev?'drop':null);mus.next+=SPB/4;mus.step++}
 },25);
