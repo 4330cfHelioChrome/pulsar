@@ -72,10 +72,8 @@ function gameOver(){
   fx.shake=30;fx.flash=0.8;fx.flashC='187,185,181';fx.glitch=0.7;fx.zoom=0.08;
 }
 // PLAY / DAILY from the menu: first launch goes through the tutorial; locked tracks can't be started
-let lockMsgAt=0;
 function playPressed(mode){
   if(!profile.tut&&mode==='free')return startTutorial();
-  if(mode==='free'&&!trackOpen(TRACKS[selTrack])){lockMsgAt=performance.now();SFX.empty();return}
   startRun(mode);
 }
 function setPause(v){
