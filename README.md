@@ -30,17 +30,32 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 - **Overdrive**: your own PERFECT/GREAT pulses fill the meter. When full: 8 beats of automatic pulses and double score.
 
 ## Structure
-- Music: 5 tracks synthesized live with WebAudio by a pattern sequencer (no audio files):
+- Music: 6 melodic electronic tracks synthesized live with WebAudio (no audio files). Each has a hand-written 8-bar hook and counter-melody over a 4-chord progression:
 
-  | Track | Genre | BPM | Flavour |
-  |---|---|---|---|
-  | Neon Drive | Trance | 128 | rolling offbeat bass, square arps |
-  | Bitstorm | Chiptune | 140 | square-wave bass/leads, short noise drums |
-  | Deep Current | House | 122 | claps, open hats, chord stabs |
-  | Hyperdrive | Drum & Bass | 172 | two-step breaks, detuned reese bass |
-  | Solar Wind | Synthwave | 108 | big snare with echo, vibrato lead |
+  | Track | Genre | BPM | Key / chords | Flavour |
+  |---|---|---|---|---|
+  | Neon Drive | Melodic Trance | 128 | A minor · Am F C G | gated supersaw chords, rolling offbeat bass, square arps |
+  | Bitstorm | Chip Electro | 140 | C minor · Cm Ab Eb Bb | square chords and lead, short noise drums |
+  | Deep Current | Future House | 122 | E minor · Em7 Cmaj7 Am7 B7 | syncopated lead, vocal chops, claps, chord stabs |
+  | Prism Fall | Future Bass | 150 | F major · Bbmaj7 C Am7 Dm7 | half-time drums, pumping supersaw chords, chops |
+  | Hyperdrive | Liquid DnB | 172 | D minor · Dm Bb F C | long soaring lead, reese bass |
+  | Solar Wind | Synthwave | 108 | F# minor · F#m D A E | big snare with echo, vibrato lead |
 
-  Each track has its own palette, entity speed (so fast tempos stay fair) and best score. Layers are added per phase (kick/bass → snare/arp → full hats/bass → lead → percussion).
+  Each track has its own palette, entity speed (so fast tempos stay fair) and best score.
+- Song form: every 32-beat phase is one 8-bar section of the song, so a run plays like a full track:
+
+  | Phase | Section | What plays |
+  |---|---|---|
+  | 1 | INTRO | soft kick, filtered arp opening up, bell plays the counter-melody; bass joins at bar 5 |
+  | 2, 7, 8, ... | VERSE | drums, bass, arp, bell counter-melody; the verse before a drop teases the hook with chops |
+  | 3, 9, ... | DROP | the hook on a 3-voice lead, sidechained supersaw chords, full hats and bass |
+  | 4, 10, ... | BREAKDOWN | no bass, pads and the hook on a bell; soft pulse (hats, then a quiet kick) keeps the beat readable |
+  | 5, 11, ... | DROP 2 | drop + vocal chops on the hook + counter-melody an octave up + percussion |
+  | 6, 12, ... | BOSS DROP | drop 2 with a wobbling bass and heavier chords (the CORE phase) |
+
+  The last bar before a drop is a snare roll with a noise riser; the last bar before a breakdown is a downlifter. The menu preview loops the drop.
+- Melody format (`js/tracks.js`): 8 bars of 16th steps, `|` between bars; a hex digit is a scale degree from the track key (0-6, then 7-d an octave up), `-` holds, `.` rests.
+- Instruments (`js/audio.js`): kick, snare/clap, hats, bass (saw, square, reese, wobble), pluck arp, chord stab, supersaw chords, lead (3 detuned voices + sub), vocal chop (saw through two vowel formants), FM bell, pads, riser, downlifter. Chords and pads go through a sidechain bus that dips on every kick.
 - Phases: 32 beats each. The last 4 beats build up (rewards only, countdown), then the drop. Each phase raises density, shard ratio and speed, and changes the palette.
 - Procedural formations (seeded): burst, spiral, rain (with a note gap), snake (reward stream), bloom, comet (aimed). Telegraphed 1 beat ahead.
 - Daily Run: same seed and track for everyone on the same date. Best scores are saved per track in localStorage.
@@ -128,7 +143,7 @@ Chosen in the menu (`◂ NORMAL ▸`) or in settings; stored per run, with separ
 
 ## Progression (levels, unlocks, achievements)
 - Each finished run gives XP = score/160 + 30 per phase + 40. Level L → L+1 needs 400 + 250·L XP. The menu shows a level badge (bottom right).
-- Unlocks by level: tracks (Deep Current LV 2, Hyperdrive LV 6, Solar Wind LV 10), ship skins (Needle 3, Halo 5, Cross 7, Block 9, Star 12), trails (Dots 4, Ribbon 8, Ladder 11). Locked tracks show `LV n / LOCKED`; PLAY says what level is needed.
+- Unlocks by level: tracks (Deep Current LV 2, Prism Fall LV 4, Hyperdrive LV 6, Solar Wind LV 10), ship skins (Needle 3, Halo 5, Cross 7, Block 9, Star 12), trails (Dots 4, Ribbon 8, Ladder 11). Locked tracks show `LV n / LOCKED`; PLAY says what level is needed.
 - 22 achievements (ranks, chains, ×8, overdrives, clean RUNNER/ORBIT phases, CORE kills, daily streak, calibration...). They pop as toasts and are listed in **PROGRESS**.
 - The results screen shows the XP gained, the level bar, new unlocks and new achievements.
 
@@ -173,8 +188,8 @@ Menu: ← / → change track, Space play, D daily run, Esc closes settings/progr
 - `js/boss.js` - CORE boss phase: movement, beat patterns, damage, HUD bar.
 - `js/tutorial.js` - five-step tutorial.
 - `js/screens.js` - settings, progress and calibration overlays, achievement toasts.
-- `js/tracks.js` - the 5 music tracks as data (patterns, chords, palettes) and track switching.
-- `js/audio.js` - WebAudio synth instruments, pattern sequencer, spectrum analyser, sound effects.
+- `js/tracks.js` - the 6 music tracks as data (melodies, chords, drum patterns, palettes), melody parser and track switching.
+- `js/audio.js` - WebAudio synth instruments, song-form sequencer, spectrum analyser, sound effects.
 - `js/modes.js` - DRIFT/RUNNER/ORBIT: mode switching, positioning, track-driven obstacle generation, collisions, demo pilot, mode drawing.
 - `js/game.js` - run state, DRIFT formations, gameplay rules, menu preview, input, update loop.
 - `js/render.js` - background, dust, entities, player, effects and overlays in the monochrome style.
