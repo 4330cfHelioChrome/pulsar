@@ -85,6 +85,7 @@ The whole game uses one ink (`#eceae4`) on one paper (`#090909`). No hue anywher
 - **Emphasis by inversion:** during Overdrive the whole frame inverts (paper becomes ink), and it flashes inverted on a hit and on each phase drop. PERFECT pops up as an inverted tag.
 - **Type:** **Syne** 800 for display (logo, banners, ranks, track names) and **JetBrains Mono** for numbers, letter-spaced caps labels and body text (Google Fonts).
 - **Layout:** Swiss-style hairlines, corner-bracket frames, index numbers (01 / 02 / 03), rectangular buttons (primary = ink block with an arrow, secondary = hairline; hover inverts). No rounded glass panels or gradients.
+- **Icon buttons:** utility buttons are drawn line icons, with the name shown under them on hover: settings (gear), progress (rising bars), tutorial (?), sound on/off (speaker), share (tray with arrow, turns into a check mark with COPIED/SHARED). The menu row is `◂ NORMAL ▸` + gear + bars + ?; the pause screen has RESUME, MENU and a gear.
 - **Menu:** no top bar (removed). The left column has the logo with a live oscilloscope line, tagline, PLAY / DAILY RUN and a mode legend. The right column is a track table (index, name, genre, BPM, best); the selected row is an inverted block. Phones stack the same parts.
 - **HUD:** beat ticks along the top edge (phase progress), mono score and best, multiplier with a combo hairline, a 20-segment harmony bar and an overdrive line, a mode tag (`02 RUNNER`) and now playing in the bottom left.
 - **Results:** a large rank letter with a progress line to the next rank, score count-up, NEW BEST tag and a stats table with dotted leaders.
@@ -143,7 +144,7 @@ Chosen in the menu (`◂ NORMAL ▸`) or in settings; stored per run, with separ
 
 ## Progression (levels, unlocks, achievements)
 - Each finished run gives XP = score/160 + 30 per phase + 40. Level L → L+1 needs 400 + 250·L XP. The menu shows a level badge (bottom right).
-- Unlocks by level: tracks (Deep Current LV 2, Prism Fall LV 4, Hyperdrive LV 6, Solar Wind LV 10), ship skins (Needle 3, Halo 5, Cross 7, Block 9, Star 12), trails (Dots 4, Ribbon 8, Ladder 11). Locked tracks show `LV n / LOCKED`; PLAY says what level is needed.
+- All tracks are open from the start (no level locks). Levels unlock ship skins (Needle 3, Halo 5, Cross 7, Block 9, Star 12) and trails (Dots 4, Ribbon 8, Ladder 11).
 - 22 achievements (ranks, chains, ×8, overdrives, clean RUNNER/ORBIT phases, CORE kills, daily streak, calibration...). They pop as toasts and are listed in **PROGRESS**.
 - The results screen shows the XP gained, the level bar, new unlocks and new achievements.
 
