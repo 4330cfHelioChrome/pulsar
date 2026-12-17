@@ -12,7 +12,9 @@ function drawHUD(R){
   // score (top left)
   label('SCORE',M,30,10,ink(0.45));
   const bs=1+R.bump*0.08;g.save();g.translate(M,62);g.scale(bs,bs);g.textAlign='left';g.textBaseline='middle';g.font=FM(38,700);g.fillStyle=ink();g.fillText(fmt(R.disp),-2,0);g.restore();
-  label((R.mode==='daily'?'DAILY · ':'')+'BEST '+fmt(Math.max(R.best||0,R.score)),M,92,10,ink(0.4));
+  if(R.tut)label('TUTORIAL',M,92,10,ink(0.4));
+  else{const gh=ghostAt(R),dl=gh?Math.round(R.score-gh[2]):null;
+    label((R.mode==='daily'?'DAILY · ':'')+DIFFS[R.diff].n+' · BEST '+fmt(Math.max(R.best||0,R.score))+(dl!=null?'  ·  VS BEST '+(dl>=0?'+':'−')+fmt(Math.abs(dl)):''),M,92,10,ink(dl!=null&&dl<0?0.3:0.4))}
   // multiplier and combo with a hairline that fills toward the next step
   const mxx=R.mult>=8,frac=mxx?1:(R.combo%40)/40;
   g.font=FM(22,700);g.textAlign='left';g.fillStyle=ink();g.fillText('×'+R.mult,M,124);
@@ -32,6 +34,8 @@ function drawHUD(R){
   const mi=MODE_INFO[R.gm];
   if(wide){label('PHASE '+pad2(R.phase+1)+' · '+NAMES[Math.min(R.phase,NAMES.length-1)],VW/2,30,10,ink(0.5),'center');tag(mi.no+'  '+mi.name,VW/2,56,11,'center')}
   else tag(mi.no+'  '+mi.name,VW-M,114,10,'right');
+  if(R.gm==='boss'&&R.boss)drawBossHUD(R);
+  if(R.tut){drawTut(R);return}
   // now playing (bottom left)
   const ny=viewH-30;eqBars(M,ny-9,18,14,ink(0.85),4);
   label(track.name.toUpperCase(),M+28,ny-4,10,ink(0.85));label(track.genre.toUpperCase()+' · '+track.bpm+' BPM',M+28,ny+10,9,ink(0.4));
@@ -70,15 +74,18 @@ function drawMenu(){
   hline(M,VW-M,viewH-56,0.2);
   label(mus.preview?'▶ PREVIEWING · '+track.name.toUpperCase():'CLICK ANYWHERE TO LISTEN',M,viewH-30,10,mus.preview?ink(0.6):ink(0.35+0.3*Math.abs(Math.sin(t*2))));
   btn('mute',VW-M-112,viewH-45,112,30,muted?'SOUND OFF':'SOUND ON',false);
+  levelBadge(VW-M-128,viewH-30);
+  const lockT=(performance.now()-lockMsgAt)/1000,T0=TRACKS[selTrack];
   const dt=TRACKS[dailyTrack()],legend=[['01','DRIFT','move · tap on the beat to pulse'],['02','RUNNER','flip gravity on each obstacle beat'],['03','ORBIT','reverse before the laser fires'],['··','RULE','solid = danger · outline = safe']];
   if(wide){
     // left column: logo, tagline, actions, legend
     const L=drawLogo(M-4,viewH*0.25,150,'left',VW*0.5-M),size=L.size,ly=viewH*0.25;
     g.font=FM(13,400);g.textAlign='left';g.textBaseline='middle';g.fillStyle=ink(0.7);g.fillText('move freely. pulse on the beat. turn danger into points.',M,ly+size*0.95);
     const by=viewH*0.45,bw=Math.min(230,(VW*0.46-M-12)/2);
-    btn('play',M,by,bw,56,'PLAY',true);btn('daily',M+bw+12,by,bw,56,'DAILY RUN',false);
-    label(track.name.toUpperCase()+' · BEST '+fmt(bestOf(track)),M,by+76,9,ink(0.4));label(dt.name.toUpperCase()+' · TODAY '+fmt(store.get('pulsar.daily.'+today(),0)),M+bw+12,by+76,9,ink(0.4));
-    const gy=viewH*0.66;hline(M,M+bw*2+12,gy-18,0.15);
+    btn('play',M,by,bw,56,trackOpen(T0)?'PLAY':'LOCKED · LV '+trackLv(T0),trackOpen(T0));btn('daily',M+bw+12,by,bw,56,'DAILY RUN',false);
+    label(lockT<2.2?'UNLOCK AT LEVEL '+trackLv(T0):track.name.toUpperCase()+' · BEST '+fmt(bestOf(track)),M,by+76,9,lockT<2.2?ink(0.6+0.4*Math.abs(Math.sin(lockT*9))):ink(0.4));label(dt.name.toUpperCase()+' · TODAY '+fmt(store.get(bestKey('daily'),0)),M+bw+12,by+76,9,ink(0.4));
+    subRow(M,by+98,bw*2+12,38);
+    const gy=viewH*0.66+40;hline(M,M+bw*2+12,gy-18,0.15);
     legend.forEach((l,i)=>{const y=gy+i*24;label(l[0],M,y,10,ink(0.35));label(l[1],M+36,y,10,ink(0.95));g.font=FM(12,400);g.textAlign='left';g.fillStyle=ink(0.5);g.fillText(l[2],M+120,y)});
     trackList(VW*0.55,viewH*0.17,VW-M-VW*0.55,Math.min(70,viewH*0.6/TRACKS.length));
   }else{
@@ -86,11 +93,26 @@ function drawMenu(){
     centerText('move freely. pulse on the beat.',VW/2,ly+size*0.95,13,ink(0.7),s=>FM(s,400));
     const ty=ly+size*1.55,rh=60;trackList(M,ty,VW-M*2,rh);
     const by=ty+30+rh*TRACKS.length+28,bw=(VW-M*2-12)/2;
-    btn('play',M,by,bw,58,'PLAY',true);btn('daily',M+bw+12,by,bw,58,'DAILY RUN',false);
-    label('BEST '+fmt(bestOf(track)),M,by+76,9,ink(0.4));label('TODAY '+fmt(store.get('pulsar.daily.'+today(),0)),M+bw+12,by+76,9,ink(0.4));
-    const gy=by+120;if(gy+legend.length*24<viewH-70){hline(M,VW-M,gy-18,0.15);
+    btn('play',M,by,bw,58,trackOpen(T0)?'PLAY':'LOCKED · LV '+trackLv(T0),trackOpen(T0));btn('daily',M+bw+12,by,bw,58,'DAILY RUN',false);
+    label(lockT<2.2?'UNLOCK AT LEVEL '+trackLv(T0):'BEST '+fmt(bestOf(track)),M,by+76,9,lockT<2.2?ink(0.9):ink(0.4));label('TODAY '+fmt(store.get(bestKey('daily'),0)),M+bw+12,by+76,9,ink(0.4));
+    subRow(M,by+96,VW-M*2,40);
+    const gy=by+170;if(gy+legend.length*24<viewH-70){hline(M,VW-M,gy-18,0.15);
       legend.forEach((l,i)=>{const y=gy+i*24;label(l[0],M,y,10,ink(0.35));label(l[1],M+36,y,10,ink(0.95));g.font=FM(11,400);g.textAlign='left';g.fillStyle=ink(0.5);g.fillText(l[2],M+116,y)})}
   }
+}
+// secondary actions: difficulty selector, settings, progress, tutorial
+function subRow(x,y,w,h){
+  const n=4,gap=8,bw=(w-gap*(n-1))/n;
+  btn('diff',x,y,bw,h,'◂ '+DIFFS[cfg.diff].n+' ▸',false);
+  btn('settings',x+(bw+gap),y,bw,h,'SETTINGS',false);
+  btn('progress',x+(bw+gap)*2,y,bw,h,'PROGRESS',false);
+  btn('tutorial',x+(bw+gap)*3,y,bw,h,'TUTORIAL',false);
+}
+// level badge: "LV 04" + a thin XP bar
+function levelBadge(xr,y){
+  const lv=levelOf(profile.xp),w=90,x=xr-w;
+  label('LV '+pad2(lv.L),x,y-6,10,ink(0.85));label(Math.floor(lv.into)+'/'+lv.need,xr,y-6,8,ink(0.35),'right');
+  hline(x,xr,y+7,0.18);g.fillStyle=ink(0.85);g.fillRect(x,y+6,w*lv.into/lv.need,2);
 }
 // track table: index, name, genre/bpm, best; the selected row is an inverted block
 function trackList(x,y,w,rh){
@@ -104,6 +126,7 @@ function trackList(x,y,w,rh){
     label(pad2(i+1),x+14,mid,10,c2);
     const nameW=w*0.5;fitFont(T.name,FD,Math.min(24,rh*0.38),nameW-60);g.textAlign='left';g.textBaseline='middle';g.fillStyle=c;g.fillText(T.name,x+52,mid-rh*0.12);
     label(T.genre.toUpperCase()+' · '+T.bpm,x+52,mid+rh*0.24,9,c2);
+    if(!trackOpen(T)){label('LV '+trackLv(T),x+w-14,mid-rh*0.1,11,c,'right');label('LOCKED',x+w-14,mid+rh*0.24,9,c2,'right');if(sel&&mus.preview)eqBars(x+w*0.62,mid-10,22,20,paper(0.85),4);hline(x,x+w,ry+rh,0.15);return}
     const best=bestOf(T);g.font=FM(14,700);g.textAlign='right';g.fillStyle=best?c:c2;g.fillText(best?fmt(best):'—',x+w-14,mid-rh*0.1);
     label('BEST',x+w-14,mid+rh*0.24,9,c2,'right');
     if(sel&&mus.preview)eqBars(x+w*0.62,mid-10,22,20,paper(0.85),4);
@@ -121,7 +144,7 @@ function drawOver(){
   g.save();g.globalAlpha=pin;g.translate(0,(1-pin)*14);
   box(x0,y0,pw,ph,0.7,0.18,14);
   const P=wide?36:24;
-  label('RUN OVER · HARMONY LOST',x0+P,y0+32,10,ink(0.7));label(track.name.toUpperCase()+(R.mode==='daily'?' · DAILY':''),x0+pw-P,y0+32,10,ink(0.4),'right');hline(x0+P,x0+pw-P,y0+52,0.2);
+  label('RUN OVER · HARMONY LOST',x0+P,y0+32,10,ink(0.7));label(track.name.toUpperCase()+(R.mode==='daily'?' · DAILY':'')+' · '+DIFFS[R.diff].n,x0+pw-P,y0+32,10,ink(0.4),'right');hline(x0+P,x0+pw-P,y0+52,0.2);
   const rk=R.rank,nx=RANKS.find(r=>r[1]>R.score),pr=nx?clamp((R.score-rk[1])/(nx[1]-rk[1]),0,1):1;
   // rank block (left / top)
   const rx=wide?x0+P:VW/2,ry=wide?y0+ph*0.42:y0+150,rs=wide?190:150;
@@ -139,12 +162,23 @@ function drawOver(){
   if(R.newBest&&t>1.4)tag('NEW BEST',sx+sw,sy,10,'right');else label('BEST '+fmt(R.best),sx+sw,sy,10,ink(0.4),'right');
   const acc=R.pulses?Math.round(R.perfects/R.pulses*100):0;
   const st=[['PHASE REACHED',pad2(R.phase+1)],['MAX MULTIPLIER','×'+R.maxMult],['PERFECT RATE',acc+'%'],['BEST CHAIN',R.bestChain],['DODGES',R.dodges]];
-  st.forEach((s,i)=>{const a=clamp((t-0.5-i*0.1)*4,0,1),y=sy+90+i*30;g.globalAlpha=a*pin;
+  st.forEach((s,i)=>{const a=clamp((t-0.5-i*0.1)*4,0,1),y=sy+(wide?90:80)+i*(wide?30:26);g.globalAlpha=a*pin;
     label(s[0],sx,y,10,ink(0.5));g.font=FM(15,700);g.textAlign='right';g.fillStyle=ink();g.fillText(String(s[1]),sx+sw,y);
     g.fillStyle=ink(0.18);for(let d=sx+150;d<sx+sw-60;d+=6)g.fillRect(d,y+1,1.5,1.5)});
   g.globalAlpha=pin;
-  if(t>0.7){const by=y0+ph-P-52,bw=wide?Math.min(220,sw/2-6):(pw-P*2-12)/2,bx=wide?sx:x0+P;
+  // progression: xp gained, level bar, unlocks and new achievements
+  if(t>0.9&&R.xpGain!=null){
+    const px=wide?sx:x0+P,pw2=wide?sw:pw-P*2,py=wide?sy+250:sy+208,k2=clamp((t-0.9)/1.2,0,1),xpNow=profile.xp-R.xpGain*(1-k2),lv=levelOf(xpNow);
+    g.globalAlpha=pin*Math.min(1,(t-0.9)*4);
+    label('+'+fmt(Math.round(R.xpGain*k2))+' XP',px,py,10,ink(0.9));label('LV '+pad2(lv.L)+(R.lvAfter>R.lvBefore&&k2>=1?'  ·  LEVEL UP':''),px+pw2,py,10,ink(0.9),'right');
+    hline(px,px+pw2,py+14,0.18);g.fillStyle=ink();g.fillRect(px,py+13,pw2*lv.into/lv.need,3);
+    const news=[...(R.unlocked||[]).map(u=>'NEW '+u),...(R.newAch||[]).map(a=>'★ '+a)];
+    if(news.length){const txt=news.slice(0,3).join('   ')+(news.length>3?'   +'+(news.length-3):'');spacing(LS);fitFont(txt,FL,9,pw2);g.textAlign='left';g.textBaseline='middle';g.fillStyle=ink(0.5+0.4*Math.abs(Math.sin(t*3)));g.fillText(txt,px,py+29);spacing(0)}
+    g.globalAlpha=pin;
+  }
+  if(t>0.7){const by=y0+ph-P-52,bx=wide?sx:x0+P,bw=wide?(sw-24)/3:(pw-P*2-24)/3;
     btn('retry',bx,by,bw,52,'RETRY',true);btn('menu',bx+bw+12,by,bw,52,'MENU',false);
+    const sm=R.shareMsg&&performance.now()-R.shareAt<2500;btn('share',bx+(bw+12)*2,by,bw,52,sm?R.shareMsg:'SHARE',false,sm||undefined);
     if(wide)label('SPACE · RETRY    ESC · MENU',x0+P,by+26,9,ink(0.35))}
   g.restore();g.globalAlpha=1;
 }
@@ -154,7 +188,7 @@ function drawPause(){
   box(x,y,w,h,0.7,0.18,14);
   label('PAUSED · '+track.name.toUpperCase(),x+24,y+30,10,ink(0.5));hline(x+24,x+w-24,y+48,0.2);
   headline('PAUSED',VW/2,y+108,64,1,2,w-48);
-  const bw=(w-60)/2;btn('resume',x+24,y+h-80,bw,52,'RESUME',true);btn('menu',x+36+bw,y+h-80,bw,52,'MENU',false);
+  const bw=(w-72)/3;btn('resume',x+24,y+h-80,bw,52,'RESUME',true);btn('settings',x+36+bw,y+h-80,bw,52,'SETTINGS',false);btn('menu',x+48+bw*2,y+h-80,bw,52,'MENU',false);
   label('SPACE · RESUME    ESC · MENU',VW/2,y+h+24,9,ink(0.35),'center');
 }
 
@@ -162,7 +196,7 @@ function drawPause(){
 function draw(){
   buttons=[];const R=state==='menu'?demo:run;
   g.setTransform(1,0,0,1,0,0);g.fillStyle=PAPER_HEX;g.fillRect(0,0,cv.width,cv.height);
-  const sh=state==='play'?Math.min(fx.shake,12):fx.shake,ox=(Math.random()-0.5)*sh,oy=(Math.random()-0.5)*sh,z=1+R.pulse*0.008+fft.bass*0.006+fx.zoom+(fx.bgPunch||0)*0.03;
+  const sh=cfg.shake?(state==='play'?Math.min(fx.shake,12):fx.shake):0,ox=(Math.random()-0.5)*sh,oy=(Math.random()-0.5)*sh,z=1+R.pulse*0.008+fft.bass*0.006+fx.zoom+(fx.bgPunch||0)*0.03;
   g.setTransform(S*z,0,0,S*z,ox*S+(1-z)*cv.width/2,oy*S+(1-z)*cv.height/2);
   drawBG(R);
   g.setTransform(S,0,0,S,ox*S,oy*S);
@@ -171,12 +205,13 @@ function draw(){
   g.setTransform(S,0,0,S,0,0);
   drawOverlays(R);
   if(state==='play'||state==='over')drawHUD(R);
-  drawBanner();
-  if(fx.flash>0){g.fillStyle=ink(fx.flash*0.3);g.fillRect(0,0,VW,viewH)}
+  if(!(state==='play'&&paused))drawBanner();
+  if(fx.flash>0&&cfg.flash){g.fillStyle=ink(fx.flash*0.3);g.fillRect(0,0,VW,viewH)}
   // emphasis by inversion: the whole frame flips during overdrive, on a hit and on a drop
-  if(state==='play'&&!paused&&(R.beat<R.odUntil||fx.hurt>0.88))invert();
-  if(state==='menu')drawMenu();if(state==='over')drawOver();if(state==='play'&&paused)drawPause();
+  if(cfg.flash&&state==='play'&&!paused&&!overlay&&(R.beat<R.odUntil||fx.hurt>0.88))invert();
+  if(state==='menu')drawMenu();if(state==='over')drawOver();if(state==='play'&&paused&&!overlay)drawPause();
   g.setTransform(S,0,0,S,0,0);postScreen();
-  if(fx.glitch>0){g.setTransform(1,0,0,1,0,0);for(let i=0;i<8;i++){const h=Math.random()*cv.height*0.08,y=Math.random()*cv.height,dx=(Math.random()-0.5)*90*fx.glitch*DPR;g.drawImage(cv,0,y,cv.width,h,dx,y,cv.width,h)}}
+  g.setTransform(S,0,0,S,0,0);if(overlay)drawOverlayScreen();drawToasts();
+  if(fx.glitch>0&&cfg.flash){g.setTransform(1,0,0,1,0,0);for(let i=0;i<8;i++){const h=Math.random()*cv.height*0.08,y=Math.random()*cv.height,dx=(Math.random()-0.5)*90*fx.glitch*DPR;g.drawImage(cv,0,y,cv.width,h,dx,y,cv.width,h)}}
 }
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(frame)}
