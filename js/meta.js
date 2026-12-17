@@ -25,7 +25,7 @@ const level=()=>levelOf(profile.xp).L;
 // ship skins and trails (all monochrome shapes)
 const SKINS=[{id:'diamond',n:'DIAMOND',lv:1},{id:'needle',n:'NEEDLE',lv:3},{id:'ring',n:'HALO',lv:5},{id:'cross',n:'CROSS',lv:7},{id:'square',n:'BLOCK',lv:9},{id:'star',n:'STAR',lv:12}];
 const TRAILS=[{id:'line',n:'LINE',lv:1},{id:'dots',n:'DOTS',lv:4},{id:'ribbon',n:'RIBBON',lv:8},{id:'ladder',n:'LADDER',lv:11}];
-const TRACK_LV={neon:1,bit:1,deep:2,hyper:6,solar:10};
+const TRACK_LV={neon:1,bit:1,deep:2,prism:4,hyper:6,solar:10};
 const trackLv=T=>TRACK_LV[T.id]||1;
 const trackOpen=T=>level()>=trackLv(T);
 function unlocksAt(L){
