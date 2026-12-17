@@ -41,12 +41,14 @@ function drawHUD(R){
 // banners: an ink rule draws across, the headline drops in, details below in mono
 function drawBanner(){
   const B=fx.banner;if(!B)return;
-  const t=B.t,a=t<0.12?t/0.12:t>1.8?Math.max(0,1-(t-1.8)/0.6):1,y=B.small?viewH*0.72:viewH*0.36,big=B.small?52:86;
-  const w=Math.min(VW*0.86,980)*Math.min(1,t*3.5),dy=(1-Math.min(1,t*5))*-16;
-  g.fillStyle=paper(0.55*a);g.fillRect(0,y-big*0.85,VW,big*1.85);
-  g.fillStyle=ink(a);g.fillRect(VW/2-w/2,y-big*0.85,w,1.5);g.fillRect(VW/2-w/2,y+big,w,1.5);
-  headline(B.a,VW/2,y-big*0.1+dy,big,a,2+fx.flash*10,VW*0.86);
-  label(B.b.toUpperCase(),VW/2,y+big*0.68,B.small?10:11,ink(0.75*a),'center');
+  const t=B.t,a=t<0.12?t/0.12:t>1.8?Math.max(0,1-(t-1.8)/0.6):1,y=B.small?viewH*0.72:viewH*(B.compact?0.3:0.36),big=B.compact?40:B.small?52:86;
+  const w=Math.min(VW*(B.compact?0.4:0.86),980)*Math.min(1,t*3.5),dy=(1-Math.min(1,t*5))*-16;
+  // compact (mode change): just the name between two rules, no details
+  const top=B.compact?y-big*0.9:y-big*0.85,bot=B.compact?y+big*0.75:y+big;
+  g.fillStyle=paper(0.55*a);g.fillRect(0,top,VW,bot-top);
+  g.fillStyle=ink(a);g.fillRect(VW/2-w/2,top,w,1.5);g.fillRect(VW/2-w/2,bot,w,1.5);
+  headline(B.a,VW/2,(B.compact?y-big*0.05:y-big*0.1)+dy,big,a,2+fx.flash*10,VW*0.86);
+  if(B.b)label(B.b.toUpperCase(),VW/2,y+big*0.68,B.small?10:11,ink(0.75*a),'center');
 }
 
 // ---------- menu ----------
