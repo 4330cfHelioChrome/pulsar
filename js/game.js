@@ -75,7 +75,7 @@ function setPause(v){
 
 // ---------- effects ----------
 function burst(x,y,n,c,sp,big){for(let i=0;i<n&&parts.length<1000;i++){const a=Math.random()*TAU,v=(0.3+Math.random())*sp*60;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:0,ml:0.4+Math.random()*0.6,c,s:(big?3:2)+Math.random()*3,st:Math.random()<0.4})}}
-function ring(x,y,c,vr,ml=0.6,w=6,disc=false){rings.push({x,y,r:6,vr:vr*30,l:0,ml,c,w,disc})}
+function ring(x,y,c,vr,ml=0.6,w=6,disc=false,dash=null,delay=0){rings.push({x,y,r:6,vr:vr*30,l:-delay,ml,c,w,disc,dash})}
 function pop(txt,c,size,x,y){if(pops.length<40)pops.push({x,y:y-20,txt,c,size,l:0,ml:0.9})}
 function bolt(a,b){if(bolts.length<80)bolts.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,l:0,ml:0.18,seed:Math.random()*99})}
 
@@ -179,7 +179,12 @@ function doPulse(R,auto,tb,soft){
   const off=Math.abs(jb-Math.round(jb))*SPB;
   const q=auto?0:PULSE.findIndex(P=>off<=P.w);
   const P=PULSE[q];R.cool=jb+(q===3?0.75:0.4);if(!auto){R.pulses++;R.lastPulseQ=q}
-  ring(R.x,R.y,P.c,P.r/0.45/30*1.15,0.45,q===0?10:6);ring(R.x,R.y,P.c,P.r/0.45/30*1.15,0.35,0,true);
+  // the pulse ring itself tells the judgement: PERFECT double solid, GREAT solid, GOOD dashed, MISS a short dotted fizzle
+  {const vr=P.r/0.45/30*1.15;
+   if(q===0){ring(R.x,R.y,P.c,vr,0.45,10);ring(R.x,R.y,P.c,vr*0.8,0.45,5,false,null,0.07);ring(R.x,R.y,P.c,vr,0.35,0,true)}
+   else if(q===1){ring(R.x,R.y,P.c,vr,0.45,6);ring(R.x,R.y,P.c,vr,0.3,0,true)}
+   else if(q===2)ring(R.x,R.y,P.c,vr,0.45,3,false,[10,8]);
+   else ring(R.x,R.y,P.c,vr,0.3,2,false,[2,7])}
   if(q===0&&!auto){R.perfects++;addCombo(R,5);R.od=Math.min(1,R.od+0.12)}
   if(q===0){fx.bgPunch=1;fx.flash=Math.max(fx.flash,0.12);fx.flashC='228,226,221'}
   else if(q===1){addCombo(R,2);R.od=Math.min(1,R.od+0.05)}
@@ -356,7 +361,7 @@ function update(dt){
   }
   for(const p of parts){p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.95;p.vy*=0.95}
   parts=parts.filter(p=>p.l<p.ml);
-  for(const r of rings){r.l+=dt;r.r+=r.vr*dt}rings=rings.filter(r=>r.l<r.ml);
+  for(const r of rings){r.l+=dt;if(r.l>0)r.r+=r.vr*dt}rings=rings.filter(r=>r.l<r.ml);
   for(const p of pops)p.l+=dt;pops=pops.filter(p=>p.l<p.ml);
   for(const b of bolts)b.l+=dt;bolts=bolts.filter(b=>b.l<b.ml);
 }
