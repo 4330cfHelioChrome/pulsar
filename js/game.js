@@ -211,7 +211,7 @@ function onPhase(R,p){
   }
   if(R.demo)return;
   R.inv=Math.max(R.inv,R.beat+1.5);
-  fx.banner={t:0,a:MODE_INFO[m].name,b:'PHASE '+(p+1)+' · '+NAMES[Math.min(p,NAMES.length-1)]+' · '+MODE_INFO[m].hint};
+  fx.banner={t:0,a:MODE_INFO[m].name,b:'',compact:true};
   {const D=Math.hypot(VW,viewH);ripple(R.x,R.y,D,0.8,120);ripple(R.x,R.y,D,0.9,18,0.12);ripple(VW/2,viewH/2,D*0.6,0.7,8,0.25)}
   fx.flash=0.75;fx.flashC='236,234,228';fx.shake=Math.max(fx.shake,14);fx.zoom=0.07;fx.glitch=Math.max(fx.glitch,0.25);
   ring(VW/2,viewH/2,'236,234,228',60,0.9,10);ring(VW/2,viewH/2,hslRgb(hueOf(p),100,65),40,1.1,14);
