@@ -13,7 +13,7 @@ function postBuffers(){
   }
 }
 // an inversion wave from (x,y): r grows to max over dur seconds, band thickness th
-function ripple(x,y,max,dur=0.5,th=40,delay=0){if(post.ripples.length<12)post.ripples.push({x,y,max,dur,th,t:-delay})}
+function ripple(x,y,max,dur=0.5,th=40,delay=0){if(!cfg.flash||cfg.fx<1)return;if(post.ripples.length<12)post.ripples.push({x,y,max,dur,th,t:-delay})}
 function wipe(kind,dur=0.55){post.wipe={kind,t:0,dur}}
 function updatePost(dt){
   for(const r of post.ripples)r.t+=dt;post.ripples=post.ripples.filter(r=>r.t<r.dur);
@@ -29,14 +29,14 @@ function postQuality(dt){
   if(post.fast>12&&post.q<2){post.q++;post.fast=0}
 }
 function postWorld(R){
-  if(post.q<=0)return;
+  const q=Math.min(post.q,cfg.fx);if(q<=0)return;
   postBuffers();
   const od=R&&R.beat<R.odUntil,w=cv.width,h=cv.height;
   const sx=post.sm.getContext('2d'),tx=post.tiny.getContext('2d'),px=post.prev.getContext('2d');
   sx.globalCompositeOperation='copy';sx.drawImage(cv,0,0,post.sm.width,post.sm.height);
   g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='lighter';g.imageSmoothingEnabled=true;
   // echo trails: last frame's small copy, zoomed out from the centre (decays, alpha < 0.4)
-  const echo=post.q>=2?clamp((od?0.55:0)+fx.portal*0.6+fx.zoom*5+(state==='menu'?0.12+fft.bass*0.2:fft.bass*0.12),0,0.75):0;
+  const echo=q>=2?clamp((od?0.55:0)+fx.portal*0.6+fx.zoom*5+(state==='menu'?0.12+fft.bass*0.2:fft.bass*0.12),0,0.75):0;
   if(echo>0.02&&post.hasPrev){const z=1.03+echo*0.03;g.globalAlpha=echo*0.5;g.drawImage(post.prev,w*(1-z)/2,h*(1-z)/2,w*z,h*z)}
   // bleed: the quarter and sixteenth copies added back (a wide soft glow that breathes with the bass)
   const bleed=clamp(0.22+fft.bass*0.3+(R?R.pulse:0)*0.2+fx.flash*0.3+(od?0.2:0),0,0.8);
@@ -45,7 +45,7 @@ function postWorld(R){
   g.globalAlpha=bleed*0.6;g.drawImage(post.tiny,0,0,w,h);
   g.restore();
   // next frame's echo source: this frame (small) plus a fading copy of the previous echo
-  if(post.q>=2){px.globalCompositeOperation='source-over';px.globalAlpha=0.5;px.drawImage(post.sm,0,0);post.hasPrev=true}
+  if(q>=2){px.globalCompositeOperation='source-over';px.globalAlpha=0.5;px.drawImage(post.sm,0,0);post.hasPrev=true}
 }
 // screen-space post: inversion ripples and wipes (virtual coordinates)
 function postScreen(){
