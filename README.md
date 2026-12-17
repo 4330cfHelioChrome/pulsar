@@ -77,6 +77,30 @@ The whole game uses one ink (`#eceae4`) on one paper (`#090909`). No hue anywher
 - **Runner:** a numbered bar grid like a score, hatched walls outside the lane, and a marker on the judgement line for the next obstacle to flip for.
 - **Orbit:** an ink core with a spectrum crown, a double hairline orbit with beat ticks, hatched laser lanes with a countdown, and an outlined bracket for the ring gap.
 
+## Post effects and transitions (`js/post.js`)
+- **Bleed:** each frame is shrunk to 1/4 and 1/16 size and added back, so ink glows into the paper. The glow breathes with the bass, pulses and flashes, and is stronger in Overdrive.
+- **Echo trails:** a fading small copy of recent frames is zoomed out from the centre and laid over the new frame, so shapes stream outward. It is strong during Overdrive and drops, light in the menu, and decays so it never builds up.
+- **Inversion ripples:** expanding rings that invert whatever they cross:
+
+  | Event | Ripple |
+  |---|---|
+  | PERFECT | small |
+  | Hit | medium |
+  | Chain of 12+ | large |
+  | Overdrive start | full screen |
+  | Phase drop | triple wave |
+  | Game over | full screen |
+- **Transitions:**
+
+  | Change | Transition |
+  |---|---|
+  | Start a run | blinds (12 bands peel open) |
+  | Game over | shutter (two plates slam shut, then part) |
+  | Back to menu | iris (circle opens from the centre) |
+  | Track change in the menu | slice (slanted slices sweep away) |
+- **Performance:** the full-resolution frame is read once per frame; everything else uses small buffers. Quality steps down automatically (full → bleed only → off) when frames are slow and comes back when they are fast again.
+- Fixed: before a run starts (negative beats) the game counted as being in Overdrive, so the screen inverted during the count-in.
+
 ## Music wind-down (tape stop)
 - When the song stops (game over, or switching tracks in the menu) it does not cut off: tempo stretches, pitch slides down (more than an octave), a lowpass filter closes, echo swells and the volume fades. That takes 2.2 s at game over and 0.5 s on a track change.
 - It is implemented in `js/audio.js` (`windDown`, `musicReset`): the scheduler keeps playing steps at a stretching interval while the `music → musicLP → compressor` chain closes. Retry, menu and new previews reset the chain.
@@ -95,6 +119,7 @@ Menu: ← / → change track, Space play, D daily run. In game: M mute · P / Es
 - `img/` - favicon (SVG, 32 px PNG, 180 px apple-touch icon).
 - `css/style.css` - full-screen canvas styling.
 - `js/core.js` - canvas sizing, utilities, constants (phases, ranks, timing windows).
+- `js/post.js` - post effects (bleed, echo trails, inversion ripples) and screen transitions, with automatic quality steps.
 - `js/theme.js` - SIGNAL theme: palette, fonts, text helpers, frames, buttons, tags, hatching, grain, oscilloscope line, inversion.
 - `js/tracks.js` - the 5 music tracks as data (patterns, chords, palettes) and track switching.
 - `js/audio.js` - WebAudio synth instruments, pattern sequencer, spectrum analyser, sound effects.
