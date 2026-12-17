@@ -47,21 +47,24 @@ Play: https://4330cfheliochrome.github.io/pulsar/
   | Phase | Section | What plays |
   |---|---|---|
   | 1 | INTRO | soft kick, filtered arp opening up, bell plays the counter-melody; bass joins at bar 5 |
-  | 2, 7, 8, ... | VERSE | drums, bass, arp, bell counter-melody; the verse before a drop teases the hook with chops |
-  | 3, 9, ... | DROP | the hook on a 3-voice lead, sidechained supersaw chords, full hats and bass |
+  | 2, 7, 8, ... | VERSE | drums, bass, arp, bell counter-melody; the verse before a drop teases the hook with chops; the verse right after the boss is calmer (half-time arp, bell an octave up) |
+  | 3, 9, ... | DROP | the hook on the lead, sidechained supersaw chords, full hats and bass, a snare pickup halfway; from the second loop on, chops join the second half |
   | 4, 10, ... | BREAKDOWN | no bass, pads and the hook on a bell; soft pulse (hats, then a quiet kick) keeps the beat readable |
-  | 5, 11, ... | DROP 2 | drop + vocal chops on the hook + counter-melody an octave up + percussion |
-  | 6, 12, ... | BOSS DROP | drop 2 with a wobbling bass and heavier chords (the CORE phase) |
+  | 5, 11, ... | DROP 2 | drop + vocal chops on the hook + counter-melody an octave up + percussion + brighter chords; the lead gains an octave layer in its second half |
+  | 6, 12, ... | BOSS DROP | drop 2 with a wobbling bass, heavier chords and the lead octave layer throughout (the CORE phase) |
 
-  The last bar before a drop is a snare roll with a noise riser; the last bar before a breakdown is a downlifter. The menu preview loops the drop.
+  The last bar before a drop is a snare roll with a noise riser while the level swells up; the last bar before a breakdown is a downlifter; other section ends get a 2-beat snare and tom fill. Sections have their own level (intro 0.7, verse 0.78, breakdown 0.85, drops 1), so drops land about 3 dB louder than verses. The menu preview loops the drop.
 - Melody format (`js/tracks.js`): 8 bars of 16th steps, `|` between bars; a hex digit is a scale degree from the track key (0-6, then 7-d an octave up), `-` holds, `.` rests.
-- Instruments (`js/audio.js`): kick, snare/clap, hats, bass (saw, square, reese, wobble), pluck arp, chord stab, supersaw chords, lead (2 detuned voices + sub), vocal chop (saw through two vowel formants), FM bell, pads, riser, downlifter. Chords and pads go through a sidechain bus that dips on every kick.
+- Instruments (`js/audio.js`): kick, snare/clap, hats (slightly humanized velocity), bass (saw, square, reese, wobble), pluck arp, chord stab, supersaw chords (2 detuned saws per chord tone on each side), lead (2 detuned voices panned slightly apart + sub; longer notes scoop up into pitch and grow a delayed vibrato; optional octave layer), vocal chop (saw through two vowel formants), FM bell, pads, toms, riser, downlifter.
 - Mix and space:
-  - **Reverb**: one convolver with a generated stereo impulse (2.4 s decaying noise that darkens over time), high-passed at 280 Hz so the low end stays clean. Sends: bell 0.6, pads 0.5, chops 0.4, lead 0.28, chords 0.22, arp 0.2, snare/clap 0.3-0.5, crash 0.3.
-  - **Ping-pong delay**: dotted-eighth echoes, first left then right, with feedback.
+  - **Master bus**: a gentle glue compressor (2:1, slow 20 ms attack so transients pass), makeup gain and a fast peak limiter (20:1, 1 ms attack). Drops sit around -16.5 dB RMS with peaks under -0.7 dBFS.
+  - **Sidechain**: every kick dips the sidechain bus (chords, pads, reverb and delay returns) and the bass bus with a fast attack and an exponential release over about half a beat. Depth depends on the section: deep pumping in drops (to 0.14), lighter in verses (0.38), subtle in intros and breakdowns (0.6).
+  - **Reverb**: one convolver with a generated stereo impulse (18 ms pre-delay, sparse early reflections, a 2.4 s tail that darkens over time), high-passed at 280 Hz so the low end stays clean. Sends: bell 0.6, pads 0.5, chops 0.4, lead 0.28, chords 0.22, arp 0.2, snare/clap 0.3-0.5, crash 0.3.
+  - **Ping-pong delay**: dotted-eighth echoes, first left then right, with feedback; band-passed (320 Hz - 3.5 kHz) so repeats stay out of the bass and hats.
+  - **Supersaw**: high-passed at 170 Hz so the chords leave the low end to kick and bass.
   - **Stereo**: chord voices split left/right, arp notes alternate sides, chops and open/closed hats sit off-centre; kick, bass and lead stay centred.
   - **Bass saturation**: the bass bus runs through a soft tanh waveshaper (2× oversampled) for warmth that carries on small speakers.
-  - **Performance**: each instrument has a shared stereo bus with its delay/reverb sends made once, and the supersaw chord is built once per bar and gated by volume automation, so busy patterns don't create hundreds of nodes. Worst case (Neon Drive boss drop) renders at about 3× realtime in a headless test.
+  - **Performance**: each instrument has a shared stereo bus with its delay/reverb sends made once, the supersaw chord is built once per bar and gated by volume automation, the lead's filter envelope runs on its shared bus filters (the lead is monophonic), and the arp plays eighths in drops, so busy patterns don't create hundreds of nodes. Every track and section renders at 3.2× realtime or faster in a headless OfflineAudioContext test at 44.1 kHz (worst: Neon Drive drop 2). No AudioWorklet: native nodes are fast enough.
 - Phases: 32 beats each. The last 4 beats build up (rewards only, countdown), then the drop. Each phase raises density, shard ratio and speed, and changes the palette.
 - Procedural formations (seeded): burst, spiral, rain (with a note gap), snake (reward stream), bloom, comet (aimed). Telegraphed 1 beat ahead.
 - Daily Run: same seed and track for everyone on the same date. Best scores are saved per track in localStorage.
