@@ -77,6 +77,9 @@ The whole game uses one ink (`#eceae4`) on one paper (`#090909`). No hue anywher
 - **Runner:** a numbered bar grid like a score, hatched walls outside the lane, and a marker on the judgement line for the next obstacle to flip for.
 - **Orbit:** an ink core with a spectrum crown, a double hairline orbit with beat ticks, hatched laser lanes with a countdown, and an outlined bracket for the ring gap.
 
+## Mode change banner
+- When the mode changes mid-run, only the mode name shows, smaller (between two short rules, upper third of the screen). The phase name and mode hint are no longer shown during play; the hints stay in the menu legend.
+
 ## Post effects and transitions (`js/post.js`)
 - **Bleed:** each frame is shrunk to 1/4 and 1/16 size and added back, so ink glows into the paper. The glow breathes with the bass, pulses and flashes, and is stronger in Overdrive.
 - **Echo trails:** a fading small copy of recent frames is zoomed out from the centre and laid over the new frame, so shapes stream outward. It is strong during Overdrive and drops, light in the menu, and decays so it never builds up.
