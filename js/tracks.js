@@ -80,7 +80,7 @@ let track=TRACKS[0];
 function setTrack(i){
   track=TRACKS[(i%TRACKS.length+TRACKS.length)%TRACKS.length];
   BPM=track.bpm;SPB=60/BPM;SPD=track.speed;
-  if(typeof delayNode!=='undefined'&&delayNode)delayNode.delayTime.value=SPB*0.75;
+  if(typeof delayNode!=='undefined'&&delayNode){delayNode.delayTime.value=SPB*0.75;delay2.delayTime.value=SPB*0.75}
 }
 const hueOf=p=>(track.hues[p%track.hues.length]+Math.floor(p/track.hues.length)*40)%360;
 const dailyTrack=()=>today()%TRACKS.length;
