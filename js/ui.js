@@ -91,7 +91,7 @@ function drawMenu(){
   }else{
     const ly=viewH*0.11,size=drawLogo(VW/2,ly,116,'center',VW-M*2).size;
     centerText('move freely. pulse on the beat.',VW/2,ly+size*0.95,13,ink(0.7),s=>FM(s,400));
-    const ty=ly+size*1.55,rh=60;trackList(M,ty,VW-M*2,rh);
+    const ty=ly+size*1.55,rh=clamp((viewH-ty-330)/TRACKS.length,44,60);trackList(M,ty,VW-M*2,rh);
     const by=ty+30+rh*TRACKS.length+28,bw=(VW-M*2-12)/2;
     btn('play',M,by,bw,58,trackOpen(T0)?'PLAY':'LOCKED · LV '+trackLv(T0),trackOpen(T0));btn('daily',M+bw+12,by,bw,58,'DAILY RUN',false);
     label(lockT<2.2?'UNLOCK AT LEVEL '+trackLv(T0):'BEST '+fmt(bestOf(track)),M,by+76,9,lockT<2.2?ink(0.9):ink(0.4));label('TODAY '+fmt(store.get(bestKey('daily'),0)),M+bw+12,by+76,9,ink(0.4));
