@@ -64,8 +64,6 @@ function drawLogo(x,y,size,align='center',maxW=VW){
 function drawMenu(){
   const t=performance.now()/1000,wide=VW>=820,M=wide?48:24;
   g.fillStyle=paper(0.55);g.fillRect(0,0,VW,viewH);
-  // top bar
-  label('PULSAR / RHYTHM ARCADE',M,32,10,ink(0.7));label('SIGNAL · '+pad2(TRACKS.length)+' TRACKS · '+today(),VW-M,32,10,ink(0.4),'right');hline(M,VW-M,52,0.2);
   // bottom bar
   hline(M,VW-M,viewH-56,0.2);
   label(mus.preview?'▶ PREVIEWING · '+track.name.toUpperCase():'CLICK ANYWHERE TO LISTEN',M,viewH-30,10,mus.preview?ink(0.6):ink(0.35+0.3*Math.abs(Math.sin(t*2))));
