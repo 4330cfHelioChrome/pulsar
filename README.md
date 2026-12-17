@@ -55,7 +55,13 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 
   The last bar before a drop is a snare roll with a noise riser; the last bar before a breakdown is a downlifter. The menu preview loops the drop.
 - Melody format (`js/tracks.js`): 8 bars of 16th steps, `|` between bars; a hex digit is a scale degree from the track key (0-6, then 7-d an octave up), `-` holds, `.` rests.
-- Instruments (`js/audio.js`): kick, snare/clap, hats, bass (saw, square, reese, wobble), pluck arp, chord stab, supersaw chords, lead (3 detuned voices + sub), vocal chop (saw through two vowel formants), FM bell, pads, riser, downlifter. Chords and pads go through a sidechain bus that dips on every kick.
+- Instruments (`js/audio.js`): kick, snare/clap, hats, bass (saw, square, reese, wobble), pluck arp, chord stab, supersaw chords, lead (2 detuned voices + sub), vocal chop (saw through two vowel formants), FM bell, pads, riser, downlifter. Chords and pads go through a sidechain bus that dips on every kick.
+- Mix and space:
+  - **Reverb**: one convolver with a generated stereo impulse (2.4 s decaying noise that darkens over time), high-passed at 280 Hz so the low end stays clean. Sends: bell 0.6, pads 0.5, chops 0.4, lead 0.28, chords 0.22, arp 0.2, snare/clap 0.3-0.5, crash 0.3.
+  - **Ping-pong delay**: dotted-eighth echoes, first left then right, with feedback.
+  - **Stereo**: chord voices split left/right, arp notes alternate sides, chops and open/closed hats sit off-centre; kick, bass and lead stay centred.
+  - **Bass saturation**: the bass bus runs through a soft tanh waveshaper (2× oversampled) for warmth that carries on small speakers.
+  - **Performance**: each instrument has a shared stereo bus with its delay/reverb sends made once, and the supersaw chord is built once per bar and gated by volume automation, so busy patterns don't create hundreds of nodes. Worst case (Neon Drive boss drop) renders at about 3× realtime in a headless test.
 - Phases: 32 beats each. The last 4 beats build up (rewards only, countdown), then the drop. Each phase raises density, shard ratio and speed, and changes the palette.
 - Procedural formations (seeded): burst, spiral, rain (with a note gap), snake (reward stream), bloom, comet (aimed). Telegraphed 1 beat ahead.
 - Daily Run: same seed and track for everyone on the same date. Best scores are saved per track in localStorage.
