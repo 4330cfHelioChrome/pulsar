@@ -4,6 +4,20 @@ A neon rhythm arcade game in plain HTML, CSS and JavaScript (no build step, no a
 
 Play: https://4330cfheliochrome.github.io/pulsar/
 
+## Modes (switch at every phase drop through a portal)
+| Mode | Phase | Control | Hazards |
+|---|---|---|---|
+| DRIFT | 1, 4, 7… | move freely, tap to pulse | beat-synced bursts, spirals, rains, comets |
+| RUNNER | 2, 5, 8… | tap to flip gravity between two rails | spikes and tall pillars placed on the track's kick (and snare later), fast shards riding the rails |
+| ORBIT | 3, 6, 9… | ship circles the core, tap to reverse | radial laser spokes on the kick (telegraphed on the ring), shard rings with a note-filled gap |
+
+- RUNNER and ORBIT are one-tap modes: every tap always performs the move; a tap that is also on the beat (GOOD or better) fires a pulse too. Rapid tapping still moves the ship but never pulses.
+- The RUNNER lane is a scrolling beat grid (bar lines brighter), so obstacles read like notes on a score; spectrum columns grow out of the rails.
+- In RUNNER, flipping *toward* a spike's rail counts as being on it, so you can't hide mid-air by mashing.
+- ORBIT ring gaps always spawn within reach of the ship before the ring arrives.
+- At each portal, leftover shards turn into gold notes that fly to you.
+- Bot check (100 s): idle and mashing die in phase 2; a bot that reacts to hazards on the beat survives all 6 phases.
+
 ## Core loop
 - **Move**: mouse / drag (touch) / arrow keys or WASD.
 - **Pulse**: click / tap / Space. 3 charges, refill 1 per 2 beats.
@@ -59,7 +73,8 @@ Menu: ← / → change track, Space play, D daily run. In game: M mute · P / Es
 - `js/core.js` - canvas sizing, utilities, constants (phases, ranks, timing windows).
 - `js/tracks.js` - the 5 music tracks as data (patterns, chords, palettes) and track switching.
 - `js/audio.js` - WebAudio synth instruments, pattern sequencer, spectrum analyser, sound effects.
-- `js/game.js` - run state, procedural formations, gameplay rules, menu preview, input, update loop.
+- `js/modes.js` - DRIFT/RUNNER/ORBIT: mode switching, positioning, track-driven obstacle generation, collisions, demo pilot, mode drawing.
+- `js/game.js` - run state, DRIFT formations, gameplay rules, menu preview, input, update loop.
 - `js/render.js` - sprites, overlays, starfield, background, entities, player and effects.
 - `js/ui.js` - HUD, menu, results and pause screens, frame loop.
 - `js/main.js` - boot.
