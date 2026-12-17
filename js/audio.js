@@ -1,6 +1,6 @@
 // Pulsar - WebAudio synth engine, pattern sequencer, sound effects, spectrum analyser
 'use strict';
-let AC=null,out,comp,music,musicLP,tapeOn=false,sfxBus,bassBus,delayIn,delayNode,noiseBuf,analyser,muted=store.get('pulsar.mute',false);
+let AC=null,out,comp,music,musicLP,musicVol,tapeOn=false,sfxBus,bassBus,delayIn,delayNode,noiseBuf,analyser,muted=store.get('pulsar.mute',false);
 const freq=new Uint8Array(128);
 const fft={bass:0,mid:0,high:0,live:false};
 function initAudio(){
@@ -10,8 +10,8 @@ function initAudio(){
   out=AC.createGain();out.gain.value=muted?0:1;comp.connect(out);out.connect(AC.destination);
   analyser=AC.createAnalyser();analyser.fftSize=256;analyser.smoothingTimeConstant=0.72;comp.connect(analyser);
   music=AC.createGain();music.gain.value=0.55;
-  musicLP=AC.createBiquadFilter();musicLP.type='lowpass';musicLP.frequency.value=20000;musicLP.Q.value=0.9;music.connect(musicLP);musicLP.connect(comp);
-  sfxBus=AC.createGain();sfxBus.gain.value=0.5;sfxBus.connect(comp);
+  musicLP=AC.createBiquadFilter();musicLP.type='lowpass';musicLP.frequency.value=20000;musicLP.Q.value=0.9;music.connect(musicLP);musicVol=AC.createGain();musicLP.connect(musicVol);musicVol.connect(comp);
+  sfxBus=AC.createGain();sfxBus.connect(comp);applyVolumes();
   bassBus=AC.createGain();bassBus.connect(music);
   delayIn=AC.createGain();delayIn.gain.value=0.3;
   delayNode=AC.createDelay(1.5);delayNode.delayTime.value=SPB*0.75;const fb=AC.createGain();fb.gain.value=0.35;
@@ -20,6 +20,8 @@ function initAudio(){
   noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
   const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
 }
+// music / sfx volume from settings (squared for a natural fader feel)
+function applyVolumes(){if(!AC)return;musicVol.gain.value=cfg.music*cfg.music*1.25;sfxBus.gain.value=0.5*cfg.sfx*cfg.sfx*1.25}
 // read the live spectrum once per frame (falls back to a beat-shaped fake when silent)
 function readSpectrum(pulse,dt){
   const k=Math.min(1,dt*14);
