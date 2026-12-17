@@ -101,11 +101,45 @@ function drawEnts(R){
     g.moveTo(e.x+c*L,e.y+n*L);g.lineTo(e.x-c*B-n*W,e.y-n*B+c*W);g.lineTo(e.x-c*B*0.35,e.y-n*B*0.35);g.lineTo(e.x-c*B+n*W,e.y-n*B-c*W);g.closePath()}
   g.fill();
 }
+// ---------- ship skins (unlocked by level): all paper bodies with an ink rim and a solid core ----------
+function shipShape(id,pu=0){
+  g.fillStyle=paper();g.strokeStyle=ink();g.lineWidth=2.5;g.beginPath();
+  if(id==='needle'){g.moveTo(14,0);g.lineTo(0,5);g.lineTo(-14,0);g.lineTo(0,-5);g.closePath()}
+  else if(id==='ring'){g.arc(0,0,10,0,TAU);g.moveTo(5,0);g.arc(0,0,5,0,TAU,true)}
+  else if(id==='cross'){const a=4,c=11;g.moveTo(a,-c);g.lineTo(a,-a);g.lineTo(c,-a);g.lineTo(c,a);g.lineTo(a,a);g.lineTo(a,c);g.lineTo(-a,c);g.lineTo(-a,a);g.lineTo(-c,a);g.lineTo(-c,-a);g.lineTo(-a,-a);g.lineTo(-a,-c);g.closePath()}
+  else if(id==='square'){g.rect(-9,-9,18,18)}
+  else if(id==='star'){for(let i=0;i<8;i++){const r=i%2?4.5:12,an=i*Math.PI/4;g.lineTo(Math.cos(an)*r,Math.sin(an)*r)}g.closePath()}
+  else{g.moveTo(10,0);g.lineTo(0,10);g.lineTo(-10,0);g.lineTo(0,-10);g.closePath()}
+  g.fill('evenodd');g.stroke();
+  if(id==='ring'){g.fillStyle=ink();g.beginPath();g.arc(0,0,2+pu,0,TAU);g.fill()}
+  else{g.fillStyle=ink();g.fillRect(-3-pu,-3-pu,6+pu*2,6+pu*2)}
+}
+// ---------- trails (unlocked by level) ----------
+function drawTrail(R,tr){
+  const id=cfg.trail,n=tr.length;
+  if(id==='dots'){for(let i=0;i<n;i+=2){const k=i/n;g.fillStyle=ink(0.2+0.7*k);const s=1.5+k*3;g.fillRect(tr[i].x-s/2,tr[i].y-s/2,s,s)}return}
+  if(id==='ribbon'){for(let i=1;i<n;i++){const p=tr[i-1],q=tr[i],k=i/n,dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy)||1,w=1+k*9,nx=-dy/l*w,ny=dx/l*w;
+      g.fillStyle=ink(0.06+0.3*k);g.beginPath();g.moveTo(p.x+nx,p.y+ny);g.lineTo(q.x+nx,q.y+ny);g.lineTo(q.x-nx,q.y-ny);g.lineTo(p.x-nx,p.y-ny);g.closePath();g.fill()}
+    g.strokeStyle=ink(0.9);g.lineWidth=1;g.beginPath();tr.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.lineTo(R.x,R.y);g.stroke();return}
+  if(id==='ladder'){g.strokeStyle=ink(0.7);g.lineWidth=1;g.beginPath();
+    for(let i=2;i<n;i+=3){const p=tr[i-2],q=tr[i],dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy)||1,w=3+i/n*8,nx=-dy/l*w,ny=dx/l*w;g.moveTo(q.x+nx,q.y+ny);g.lineTo(q.x-nx,q.y-ny)}g.stroke();
+    for(const sd of[-1,1]){g.beginPath();for(let i=1;i<n;i++){const p=tr[i-1],q=tr[i],dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy)||1,w=sd*(3+i/n*8);const x=q.x-dy/l*w,y=q.y+dx/l*w;i>1?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle=ink(0.35);g.stroke()}return}
+  g.strokeStyle=ink(0.18);g.lineWidth=6;g.beginPath();tr.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.lineTo(R.x,R.y);g.stroke();
+  g.strokeStyle=ink(0.85);g.lineWidth=1.5;g.stroke();
+}
+// ---------- ghost of the best run: a dashed outline ship replaying your best path ----------
+function drawGhost(R){
+  const G=ghostAt(R);if(!G)return;
+  const [x,y]=G;if(Math.hypot(x-R.x,y-R.y)<8)return;
+  g.save();g.translate(x,y);g.rotate(R.beat*Math.PI*0.5);g.strokeStyle=ink(0.4);g.lineWidth=1.2;g.setLineDash([3,3]);
+  g.beginPath();g.moveTo(11,0);g.lineTo(0,11);g.lineTo(-11,0);g.lineTo(0,-11);g.closePath();g.stroke();g.setLineDash([]);g.restore();
+  label('BEST',x,y-20,7,ink(0.35),'center');
+}
 function drawPlayer(R){
   const b=R.beat,frac=b-Math.floor(b),tr=R.trail,od=b<R.odUntil;
   g.lineCap='round';g.lineJoin='round';
-  if(tr.length>1){g.strokeStyle=ink(0.18);g.lineWidth=6;g.beginPath();tr.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.lineTo(R.x,R.y);g.stroke();
-    g.strokeStyle=ink(0.85);g.lineWidth=1.5;g.stroke()}
+  if(tr.length>1)drawTrail(R,tr);
+  if(!R.demo&&cfg.ghost)drawGhost(R);
   // approach square: closes onto the ship exactly on each beat (timing guide)
   if(!R.demo&&b>-1){const k=1-frac,rr=16+k*44,ready=b>=R.cool&&R.ch>=1;
     g.strokeStyle=ink(ready?0.12+0.6*(1-k):0.07);g.lineWidth=1.5;g.save();g.translate(R.x,R.y);g.rotate(Math.PI/4);g.strokeRect(-rr,-rr,rr*2,rr*2);g.restore();
@@ -121,9 +155,7 @@ function drawPlayer(R){
   for(let i=0;i<3;i++){g.beginPath();g.arc(0,0,15,i*TAU/3,i*TAU/3+1.1);g.stroke()}
   g.rotate(b*Math.PI*1.5);
   // ship: paper diamond with an ink rim and a solid core (inverted in overdrive by the whole frame)
-  g.fillStyle=paper();g.strokeStyle=ink();g.lineWidth=2.5;
-  g.beginPath();g.moveTo(10,0);g.lineTo(0,10);g.lineTo(-10,0);g.lineTo(0,-10);g.closePath();g.fill();g.stroke();
-  g.fillStyle=ink();g.fillRect(-3-R.pulse,-3-R.pulse,6+R.pulse*2,6+R.pulse*2);
+  shipShape(cfg.skin,R.pulse);
   g.restore();g.globalAlpha=1;
   if(od){g.strokeStyle=ink(0.5);g.lineWidth=1;g.setLineDash([3,5]);g.beginPath();g.arc(R.x,R.y,40+R.pulse*10,0,TAU);g.stroke();g.setLineDash([])}
 }
