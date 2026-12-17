@@ -83,25 +83,22 @@ function drawEnts(R){
   }
   // hazards get a faint halo so they read against busy frames
   const gS=glowSprite();
-  for(const e of R.ents)if(e.k===1){const s=30*Math.min(1,e.age*5);g.drawImage(gS,e.x-s,e.y-s,s*2,s*2)}
+  for(const e of R.ents)if(e.k===1){const s=36*Math.min(1,e.age*5);g.drawImage(gS,e.x-s,e.y-s,s*2,s*2)}
   // shard motion trails
   g.strokeStyle=ink(0.28);g.lineWidth=1;g.beginPath();
   for(const e of R.ents)if(e.k===1&&!e.mag){g.moveTo(e.x,e.y);g.lineTo(e.x-e.vx*0.14,e.y-e.vy*0.14)}
   g.stroke();
-  // notes: hollow rings with a centre dot (safe = outline)
-  g.strokeStyle=ink(0.9);g.lineWidth=1.5;g.beginPath();
-  for(const e of R.ents)if(e.k===0){const s=(5+p*2)*Math.min(1,e.age*5);g.moveTo(e.x+s,e.y);g.arc(e.x,e.y,s,0,TAU)}
+  // notes: thin open rings, nothing inside (safe = outline)
+  g.strokeStyle=ink(0.85);g.lineWidth=1.5;g.beginPath();
+  for(const e of R.ents)if(e.k===0){const s=(6+p*2)*Math.min(1,e.age*5);g.moveTo(e.x+s,e.y);g.arc(e.x,e.y,s,0,TAU)}
   g.stroke();
-  g.fillStyle=ink();g.beginPath();for(const e of R.ents)if(e.k===0){g.moveTo(e.x+1.5,e.y);g.arc(e.x,e.y,1.5,0,TAU)}g.fill();
   // converted shards: bold plus signs inside an outline square (reward)
   g.fillStyle=ink();g.strokeStyle=ink(0.6);g.lineWidth=1;
   for(const e of R.ents)if(e.k===2){g.save();g.translate(e.x,e.y);g.rotate(e.rot*0.5);g.fillRect(-7,-1.75,14,3.5);g.fillRect(-1.75,-7,3.5,14);g.strokeRect(-9.5,-9.5,19,19);g.restore()}
-  // shards: solid ink triangles with a paper notch (danger = solid)
+  // shards: big solid darts pointing where they fly (danger = solid, sharp, moving)
   g.fillStyle=ink();g.beginPath();
-  for(const e of R.ents)if(e.k===1){const s=(SR+2)*Math.min(1,e.age*5);for(let i=0;i<3;i++){const a=e.rot+i*TAU/3,x=e.x+Math.cos(a)*s,y=e.y+Math.sin(a)*s;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
-  g.fill();
-  g.fillStyle=paper(0.9);g.beginPath();
-  for(const e of R.ents)if(e.k===1){g.moveTo(e.x+2,e.y);g.arc(e.x,e.y,2,0,TAU)}
+  for(const e of R.ents)if(e.k===1){const s=Math.min(1,e.age*5),sp=Math.hypot(e.vx,e.vy),a=sp>1?Math.atan2(e.vy,e.vx):e.rot,c=Math.cos(a),n=Math.sin(a),L=15*s,W=8*s,B=7*s;
+    g.moveTo(e.x+c*L,e.y+n*L);g.lineTo(e.x-c*B-n*W,e.y-n*B+c*W);g.lineTo(e.x-c*B*0.35,e.y-n*B*0.35);g.lineTo(e.x-c*B+n*W,e.y-n*B-c*W);g.closePath()}
   g.fill();
 }
 function drawPlayer(R){
@@ -134,19 +131,31 @@ function drawFX(){
   for(const p of parts){const a=1-p.l/p.ml;g.fillStyle=ink(a);
     if(p.st){g.save();g.translate(p.x,p.y);g.rotate(p.l*8);g.fillRect(-p.s,-0.6,p.s*2,1.2);g.fillRect(-0.6,-p.s,1.2,p.s*2);g.restore()}
     else g.fillRect(p.x-p.s/2,p.y-p.s/2,p.s*0.8,p.s*0.8)}
-  for(const r of rings){const a=1-r.l/r.ml;
+  for(const r of rings){if(r.l<0)continue;const a=1-r.l/r.ml;
     if(r.disc){g.fillStyle=ink(a*0.07);g.beginPath();g.arc(r.x,r.y,r.r,0,TAU);g.fill();continue}
-    g.strokeStyle=ink(a*0.85);g.lineWidth=1+a*r.w*0.5;g.beginPath();g.arc(r.x,r.y,r.r,0,TAU);g.stroke()}
+    if(r.dash)g.setLineDash(r.dash);
+    g.strokeStyle=ink(a*0.85);g.lineWidth=1+a*r.w*0.5;g.beginPath();g.arc(r.x,r.y,r.r,0,TAU);g.stroke();
+    if(r.dash)g.setLineDash([])}
   // chain links: straight hairlines with a node at each end
   for(const bl of bolts){const a=1-bl.l/bl.ml;
     g.strokeStyle=ink(a);g.lineWidth=1.5;g.beginPath();g.moveTo(bl.x1,bl.y1);g.lineTo(bl.x2,bl.y2);g.stroke();
     g.fillStyle=ink(a);g.fillRect(bl.x2-2,bl.y2-2,4,4)}
-  // popups: mono caps; PERFECT is an inverted tag
+  // popups: every judgement has its own shape and motion
+  //  PERFECT = big inverted block that pops up, GREAT = outlined box, GOOD = plain text,
+  //  MISS = dim struck-through text that sinks, EMPTY / TOO FAST = dashed box with a symbol
   g.textBaseline='middle';
-  for(const p of pops){const k=p.l/p.ml,sc=k<0.12?0.7+k/0.12*0.3:1,x=Math.min(p.x,VW-280),y=p.y-k*34,a=1-k*k;
-    g.globalAlpha=a;
-    if(p.txt==='PERFECT'){g.save();g.translate(x,y);g.scale(sc,sc);tag('PERFECT',0,0,p.size*0.42);g.restore()}
-    else{g.font=FM(p.size*0.62*sc,700);spacing(0.06);g.textAlign='left';g.lineJoin='round';g.lineWidth=4;g.strokeStyle=paper(0.85);g.strokeText(p.txt,x,y);g.fillStyle=`rgba(${p.c},1)`;g.fillText(p.txt,x,y);spacing(0)}
+  for(const p of pops){const k=p.l/p.ml,a=1-k*k,x=Math.min(p.x,VW-280);g.globalAlpha=a;
+    const t=p.txt;
+    if(t==='PERFECT'){const sc=k<0.1?0.6+k/0.1*0.55:1.15-Math.min(0.15,(k-0.1)*0.5),y=p.y-k*44;
+      g.save();g.translate(x,y);g.scale(sc,sc);const w=tag('PERFECT',0,0,15);g.fillStyle=ink();g.fillRect(-6,-1,3,3);g.fillRect(w+3,-1,3,3);g.restore()}
+    else if(t==='GREAT'){const y=p.y-k*34;spacing(LS);g.font=FL(12);const w=g.measureText(t).width+20;g.strokeStyle=ink();g.lineWidth=1.5;g.strokeRect(x+0.5,y-11.5,w,23);
+      g.fillStyle=ink();g.textAlign='left';g.fillText(t,x+10+12*LS/2,y+0.5);spacing(0)}
+    else if(t==='GOOD'){const y=p.y-k*24;label(t,x+4,y,12,ink(0.9))}
+    else if(t==='MISS'){const y=p.y+k*26,jx=k<0.25?Math.sin(k*90)*3:0;spacing(LS);g.font=FL(12);const w=g.measureText(t).width;g.fillStyle=ink(0.6);g.textAlign='left';g.fillText(t,x+4+jx,y);
+      g.fillRect(x+jx,y,w+8,1.5);spacing(0)}
+    else if(t==='EMPTY'||t==='TOO FAST'){const y=p.y-k*14,txt=(t==='EMPTY'?'∅ ':'!! ')+t;spacing(LS);g.font=FL(11);const w=g.measureText(txt).width+18;
+      g.setLineDash([3,3]);g.strokeStyle=ink(0.55);g.lineWidth=1;g.strokeRect(x+0.5,y-10.5,w,21);g.setLineDash([]);g.fillStyle=ink(0.55);g.textAlign='left';g.fillText(txt,x+9,y+0.5);spacing(0)}
+    else{const sc=k<0.12?0.7+k/0.12*0.3:1,y=p.y-k*34;g.font=FM(p.size*0.62*sc,700);spacing(0.06);g.textAlign='left';g.lineJoin='round';g.lineWidth=4;g.strokeStyle=paper(0.85);g.strokeText(t,x,y);g.fillStyle=`rgba(${p.c},1)`;g.fillText(t,x,y);spacing(0)}
     g.globalAlpha=1}
 }
 function drawOverlays(R){
