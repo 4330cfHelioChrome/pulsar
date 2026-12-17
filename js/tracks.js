@@ -75,7 +75,89 @@ const TRACKS=[
     bass:'x.x.x.x.x.x.x.x.',bass2:'xxxxxxxxxxxxxxxx',bassWave:'sawtooth',bassLen:0.8,bassOct:0,
     arp:'x.x.x.x.x.x.x.x.',arpWave:'sawtooth',arpSeq:[0,1,2,3,2,1],arpOct:12,
     leadWave:'sawtooth',padWave:'sawtooth',kickTail:0.4}
+,
+  // ---------- added with the packs ----------
+  {id:'glass',name:'Glasswork',genre:'Progressive House',bpm:124,speed:1.03,hues:[210,160,40,300,190,250,20],clap:true,
+    key:62,mode:'major',
+    prog:[[47,[59,62,66,71]],[43,[59,62,67,71]],[50,[57,62,66,69]],[45,[57,61,64,69]]],
+    scale:[62,64,66,67,69,71,73,74,76],
+    hook: '5.7.9.7.5.7.9.c.|3.5.7.5.3.5.7.a.|4.7.9.7.4.7.9.b.|6-------4---8---|5.7.9.7.5.7.9.c.|3.5.7.5.3.5.7.a.|9.b.9.7.9.b.c.b.|8-------6---4---',
+    verse:'5---------7-----|3---------5-----|4---------2-----|1-------4-------|5---------7-----|3---------5-----|4---------2-----|6-------8-------',
+    saw:'..x...x...x...x.',chop:true,
+    kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'xxoxxxoxxxoxxxox',ohat:'..x...x...x...x.',
+    bass:'..x...x...x...x.',bass2:'xoxxxoxxxoxxxoxx',bassWave:'sawtooth',bassLen:0.9,bassOct:0,
+    arp:'x.xxx.xxx.xxx.xx',arpWave:'triangle',arpSeq:[0,2,1,3],arpOct:12,
+    leadWave:'sawtooth',padWave:'sine',kickTail:0.36},
+  {id:'redline',name:'Redline',genre:'Big Room',bpm:128,speed:1,hues:[0,30,330,200,15,280,50],clap:true,
+    key:65,mode:'minor',
+    prog:[[41,[60,65,68,72]],[37,[61,65,68,73]],[44,[60,63,68,72]],[39,[58,63,67,70]]],
+    scale:[65,68,70,72,75,77,80,82,84],
+    hook: '7.7.b.7.9.7.4.7.|7.7.c.7.9.7.5.7.|6.6.b.6.9.6.4.6.|6.6.a.6.8.6.3.6.|7.7.b.7.9.7.4.7.|7.7.c.7.9.7.5.7.|6.6.b.6.9.6.4.6.|a.a.d.a.8---6---',
+    verse:'0---2---4---2---|0---2---5---2---|2---4---6---4---|1---3---6---3---|0---2---4---2---|0---2---5---2---|2---4---6---4---|1---3---6---8---',
+    saw:'x...x...x...x...',chop:false,
+    kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'xoxoxoxoxoxoxoxo',ohat:'..x...x...x...x.',
+    bass:'..x...x...x...x.',bass2:'..xx..xx..xx..xx',bassWave:'sawtooth',bassLen:0.8,bassOct:0,
+    arp:'x.x.x.x.x.x.x.x.',arpWave:'square',arpSeq:[0,1,2,3],arpOct:12,
+    leadWave:'sawtooth',padWave:'triangle',kickTail:0.42},
+  {id:'static',name:'Static Bloom',genre:'Glitch Hop',bpm:105,speed:1.2,hues:[95,280,190,330,60,220,150],
+    key:61,mode:'minor',
+    prog:[[37,[61,64,68,73]],[45,[61,64,69,73]],[40,[59,64,68,71]],[47,[59,63,66,71]]],
+    scale:[61,64,66,68,71,73,76,78,80],
+    hook: '7..7..9.b..9.7..|7..7..9.c..9.7..|9..9..b.d..b.9..|a..a..8.6---8---|7..7..9.b..9.7..|7..7..9.c..9.7..|9.b.d.b.9.b.d---|d---a---8---6---',
+    verse:'0.....2.4.......|0.....2.5.......|2.....4.6.......|1.....3.6.......|0.....2.4.......|0.....2.5.......|2.....4.6.......|1.....3.6---8---',
+    saw:'x..x..x...x.....',chop:true,
+    kick:'x.....x...x.....',snare:'....x.......x...',hat:'x.x.x.x.x.x.x.x.',hat2:'x.xxx.xox.xxx.xo',
+    bass:'x.....x...x.....',bass2:'x..x..x...x.x..x',bassWave:'sawtooth',bassLen:1.2,bassOct:0,
+    arp:'x..x..x.x..x..x.',arpWave:'square',arpSeq:[0,2,3,1],arpOct:12,
+    leadWave:'square',padWave:'triangle',kickTail:0.3},
+  {id:'tide',name:'Low Tide',genre:'Chillwave',bpm:96,speed:1.28,hues:[185,215,160,250,30,200,300],clap:true,vib:true,
+    key:63,mode:'major',
+    prog:[[44,[60,63,67,70]],[43,[58,62,65,70]],[41,[60,63,65,68]],[46,[58,62,65,68]]],
+    scale:[63,65,67,68,70,72,74,75,77],
+    hook: '9-----7-5-------|8-----6-4-------|7-----5-3---5---|6---------------|9-----7-5---9---|8-----6-4---8---|7-----5-7---a---|9-------8-------',
+    verse:'2.4.7.......4...|1.4.6.......4...|0.3.5.......3...|1.4.6.8.........|2.4.7.......4...|1.4.6.......4...|0.3.5.......3...|1.4.6.8.b-------',
+    saw:'x.......x.......',chop:true,
+    kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'x.x.x.x.x.x.x.x.',
+    bass:'x.....x.........',bass2:'x.....x...x.....',bassWave:'triangle',bassLen:2,bassOct:0,
+    stab:'...x.....x......',arp:null,
+    leadWave:'triangle',padWave:'sine',kickTail:0.3},
+  {id:'halcyon',name:'Halcyon',genre:'Melodic Dubstep',bpm:140,speed:0.92,hues:[260,200,320,170,230,40,290],reese:true,
+    key:59,mode:'minor',
+    prog:[[43,[62,67,71,74]],[50,[62,66,69,74]],[45,[61,64,69,73]],[47,[62,66,71,74]]],
+    scale:[59,62,64,66,69,71,74,76,78],
+    hook: 'c---9---7---9---|b---9---6---9---|a---8---6---8---|b-------d---b---|c---9---7---9---|b---d---b---9---|a---d---a---8---|e---------------',
+    verse:'2-------5-------|2-------4-------|1-------3-------|2-------4-------|2-------5-------|2-------4-------|1-------3-------|2-------7-------',
+    saw:'x.....x.....x...',chop:true,
+    kick:'x.........x.....',snare:'........x.......',hat:'..x...x...x...x.',hat2:'x.xxx.xxx.xxx.xx',
+    bass:'x.......x.......',bass2:'x.......x.....x.',bassWave:'sawtooth',bassLen:3,bassOct:0,
+    arp:'x..x..x.x..x..x.',arpWave:'triangle',arpSeq:[0,1,2,3],arpOct:12,
+    leadWave:'sawtooth',padWave:'triangle',kickTail:0.4},
+  {id:'swim',name:'Night Swim',genre:'UK Garage',bpm:132,speed:0.97,hues:[200,280,170,320,220,60,250],clap:true,
+    key:67,mode:'minor',
+    prog:[[43,[58,62,65,69]],[39,[58,62,67,70]],[48,[58,63,67,70]],[50,[57,60,62,66]]],
+    scale:[67,70,72,74,77,79,82,84,86],
+    hook: '4.2..4.0..2.4...|4.2..4.0..2.5...|5.3..5.0..3.5...|4.3..1.4---3-1--|4.2..4.0..2.4...|4.2..4.0..2.5...|7.5..3.5..7.9...|8---4---1---4---',
+    verse:'0-------2---4---|0-------2---4---|0-------3---5---|1-------3-------|0-------2---4---|0-------2---4---|0-------3---5---|1-------4-------',
+    saw:'..x..x....x..x..',chop:true,
+    kick:'x......x.x......',snare:'....x.......x...',hat:'x.x.x.x.x.x.x.x.',hat2:'.ox.xox..ox.xoxo',ohat:'..x...x...x...x.',
+    bass:'x..x....x..x....',bass2:'x..x..x.x..x..x.',bassWave:'triangle',bassLen:1.5,bassOct:0,
+    stab:'...x..x....x..x.',arp:null,
+    leadWave:'square',padWave:'sine',kickTail:0.32}
 ];
+// ---------- packs: groups of tracks, each with its own character ----------
+const PACKS=[
+  {id:'light',name:'FIRST LIGHT',sub:'melodic · bright',tracks:['neon','deep','prism','glass']},
+  {id:'over',name:'OVERCLOCK',sub:'fast · heavy',tracks:['bit','hyper','redline','static']},
+  {id:'glow',name:'AFTERGLOW',sub:'night · warm',tracks:['solar','tide','halcyon','swim']}
+];
+// signature transitions per track: [into a drop, into the breakdown] (see js/trans.js)
+const TRACK_TX={neon:['tunnel','zoomout'],deep:['stretch','wave'],prism:['shatter','flip'],glass:['mirror','zoomout'],
+  bit:['pixel','strobe'],hyper:['rewind','spin'],redline:['strobe','stretch'],static:['stutter','pixel'],
+  solar:['rewind','flip'],tide:['wave','mirror'],halcyon:['spin','tunnel'],swim:['stutter','shatter']};
+{const order=PACKS.flatMap(P=>P.tracks);
+  TRACKS.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+  for(const T of TRACKS){T.pack=PACKS.findIndex(P=>P.tracks.includes(T.id));T.tx=TRACK_TX[T.id]}}
+const packOf=i=>TRACKS[i].pack;
 let track=TRACKS[0];
 function setTrack(i){
   track=TRACKS[(i%TRACKS.length+TRACKS.length)%TRACKS.length];
