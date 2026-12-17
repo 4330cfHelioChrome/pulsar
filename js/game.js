@@ -7,15 +7,17 @@ function newRun(mode,demo){
     hp:100,inv:-99,score:0,disp:0,bump:0,combo:0,mult:1,maxMult:1,phase:0,phaseHit:false,
     ents:[],ems:[],trail:[],cool:-9,ch:3,od:0,odUntil:-99,lastPulseQ:-1,
     notes:0,converted:0,perfects:0,pulses:0,bestChain:0,chain:0,chainT:0,hits:0,t0:0,
-    gm:'drift',obs:[],spokes:[],pend:[],lastSide:1,lastSpike:-9,lastShard:-9,lastSpoke:-9,grav:1,ry:0,ang:0,odir:1,morph:0,mx0:0,my0:0,dodges:0};
+    diff:cfg.diff,phaseLog:[],odCount:0,gm:'drift',obs:[],spokes:[],pend:[],lastSide:1,lastSpike:-9,lastShard:-9,lastSpoke:-9,grav:1,ry:0,ang:0,odir:1,morph:0,mx0:0,my0:0,dodges:0};
 }
 let state='menu',paused=false,run=null,demo=null,overAt=0,rankPlayed=false;
 let selTrack=clamp(store.get('pulsar.track',0)|0,0,TRACKS.length-1);
 const input={keys:{},px:null,py:null,ox:0,oy:0,touch:false,mouse:false,moveId:null};
 const fx={shake:0,flash:0,flashC:'236,234,228',glitch:0,banner:null,hue:0,zoom:0,hurt:0,portal:0};
 let parts=[],rings=[],pops=[],bolts=[],buttons=[];
-const bestKey=m=>m==='daily'?'pulsar.daily.'+today():'pulsar.best.'+track.id;
-const bestOf=t=>store.get('pulsar.best.'+t.id,0);
+// best scores per track and difficulty (NORMAL keeps the original keys)
+const dsuf=d=>d&&d!=='normal'?'.'+d:'';
+const bestKey=(m,d=cfg.diff)=>(m==='daily'?'pulsar.daily.'+today():'pulsar.best.'+track.id)+dsuf(d);
+const bestOf=t=>store.get('pulsar.best.'+t.id+dsuf(cfg.diff),0);
 {const o=store.get('pulsar.best',null);if(o!=null&&store.get('pulsar.best.neon',null)==null)store.set('pulsar.best.neon',o)}
 // Time (s) of the audio currently leaving the speakers. currentTime only advances per audio buffer,
 // so interpolate from the last output timestamp with performance.now() for ms-accurate judging.
@@ -54,7 +56,7 @@ function startRun(mode){
   const now=AC?AC.currentTime:performance.now()/1000;
   run.t0=now+0.12+2*SPB;
   if(AC){musicReset(0.55);mus.step=-8;mus.next=run.t0-2*SPB}
-  run.best=store.get(bestKey(mode),0);
+  run.best=store.get(bestKey(mode,run.diff),0);ghostLoad(run);
   if(input.px!=null&&input.mouse){run.tx=input.px;run.ty=input.py}
   state='play';paused=false;parts=[];rings=[];pops=[];bolts=[];post.ripples=[];wipe('blinds',0.6);fx.hue=hueOf(0);
   fx.banner={t:0,a:track.name.toUpperCase(),b:track.genre+'  ·  '+track.bpm+' BPM  ·  move & tap on the beat'};
@@ -62,11 +64,19 @@ function startRun(mode){
 function gameOver(){
   state='over';overAt=performance.now();rankPlayed=false;
   const R=run;R.rank=RANKS.filter(r=>R.score>=r[1]).pop();
-  R.newBest=R.score>R.best;if(R.newBest)store.set(bestKey(R.mode),Math.floor(R.score));
+  R.newBest=R.score>R.best;if(R.newBest)store.set(bestKey(R.mode,R.diff),Math.floor(R.score));
+  finishRun(R);
   windDown(2.2);
   SFX.over();burst(R.x,R.y,120,'192,191,186',10);ring(R.x,R.y,'192,191,186',30,0.8,10);ring(R.x,R.y,'236,234,228',50,0.6,4);
   wipe('shutter',0.75);ripple(R.x,R.y,Math.hypot(VW,viewH),0.9,90);
   fx.shake=30;fx.flash=0.8;fx.flashC='187,185,181';fx.glitch=0.7;fx.zoom=0.08;
+}
+// PLAY / DAILY from the menu: first launch goes through the tutorial; locked tracks can't be started
+let lockMsgAt=0;
+function playPressed(mode){
+  if(!profile.tut&&mode==='free')return startTutorial();
+  if(mode==='free'&&!trackOpen(TRACKS[selTrack])){lockMsgAt=performance.now();SFX.empty();return}
+  startRun(mode);
 }
 function setPause(v){
   if(state!=='play'||paused===v)return;
@@ -82,7 +92,7 @@ function bolt(a,b){if(bolts.length<80)bolts.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,l:
 
 // ---------- formations (procedural, beat-synced) ----------
 // entity: x,y,vx,vy (px per beat), k: 0 note, 1 shard, 2 converted (gold); spin: velocity rotation rad/beat
-function ent(R,x,y,a,sp,k,spin=0){if(R.ents.length<560)R.ents.push({x,y,vx:Math.cos(a)*sp*SPD,vy:Math.sin(a)*sp*SPD,k,spin,age:0,rot:Math.random()*TAU,chain:-1})}
+function ent(R,x,y,a,sp,k,spin=0){sp*=SPD*D().spd;if(R.ents.length<560)R.ents.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,k,spin,age:0,rot:Math.random()*TAU,chain:-1})}
 function farPoint(R,minD){
   const r=R.rng;for(let i=0;i<12;i++){const x=80+r()*(VW-160),y=80+r()*(viewH-160);if(Math.hypot(x-R.x,y-R.y)>minD)return[x,y]}
   return[R.x<VW/2?VW-120:120,R.y<viewH/2?viewH-120:120];
@@ -112,11 +122,12 @@ function spawnBeat(R,b){
   if(b+2>=2&&modeOf(phaseOf(b+2))==='orbit')genOrbit(R,b+2);
   if(b<2)return;
   if(modeOf(p)==='orbit')return spawnOrbitNow(R,b);
+  if(modeOf(p)==='boss')return bossBeat(R,b,p);
   if(modeOf(p)!=='drift')return;
   if(ib>=28){if(ib===28||ib===30)FORMS.snake(R,b,p);return} // build-up: rewards only
   const sh=Math.min(0.5+p*0.06,0.8);
   if(ib===0&&p>0){FORMS.bloom(R,b,p,sh);FORMS.burst(R,b,p,sh);return}
-  const dens=Math.min(0.9+p*0.2,2.4);
+  const dens=Math.min(0.9+p*0.2,2.4)*D().dens;
   let n=Math.floor(dens)+(r()<dens%1?1:0);
   if(b%8===4)FORMS.snake(R,b,p);
   const pool=['burst','rain','burst','snake'];
@@ -144,17 +155,18 @@ function runEmitter(R,E,b){
 }
 
 // ---------- gameplay ----------
-function addScore(R,v){R.score+=v;R.bump=Math.min(1,R.bump+0.25+v/2000)}
+function addScore(R,v){if(!R.demo)v*=D().score;R.score+=v;R.bump=Math.min(1,R.bump+0.25+v/2000)}
 function addCombo(R,n){
   R.combo+=n;const m=1+Math.min(7,Math.floor(R.combo/40));
   if(m>R.mult){R.mult=m;R.maxMult=Math.max(R.maxMult,m);
     if(!R.demo){pop('x'+m+'!','224,222,216',42,R.x+20,R.y-30);SFX.up(m);fx.flash=Math.max(fx.flash,0.2);fx.flashC='225,223,217';
-      if(m===8)fx.banner={t:0,a:'x8 MAX',b:'full multiplier · don\'t get hit',small:true}}
+      if(m===8){fx.banner={t:0,a:'x8 MAX',b:'full multiplier · don\'t get hit',small:true};achv('mult8')}}
     ring(R.x,R.y,'225,223,217',16)}
 }
 function hit(R){
   if(R.demo)return;
-  R.hp-=22;R.hits++;R.phaseHit=true;R.combo=0;R.mult=1;R.inv=R.beat+1.5;
+  if(R.tut){R.hits++;R.phaseHit=true;R.inv=R.beat+1;fx.hurt=1;fx.shake=10;SFX.hit();pop('TRY AGAIN',INK,24,R.x+20,R.y);return}
+  R.hp-=D().dmg;R.hits++;R.phaseHit=true;R.combo=0;R.mult=1;R.inv=R.beat+1.5;
   if(!R.demo)ripple(R.x,R.y,180,0.32,36);
   fx.shake=20;fx.flash=0.5;fx.flashC='182,180,176';fx.glitch=0.4;fx.hurt=1;
   burst(R.x,R.y,40,'188,186,181',7);SFX.hit();
@@ -166,7 +178,7 @@ function doPulse(R,auto,tb,soft){
   const b=R.beat,od=b<R.odUntil,jb=tb??b;
   if(soft){
     if(od||jb<R.cool||R.ch<1)return;
-    const o=Math.abs(jb-Math.round(jb))*SPB;if(o>PULSE[2].w)return;
+    const o=Math.abs(jb-Math.round(jb))*SPB;if(o>PULSE[2].w*D().win)return;
   }
   if(!auto){
     if(od)return;                      // overdrive already pulses every beat
@@ -179,7 +191,7 @@ function doPulse(R,auto,tb,soft){
     R.ch-=1;
   }
   const off=Math.abs(jb-Math.round(jb))*SPB;
-  const q=auto?0:PULSE.findIndex(P=>off<=P.w);
+  const q=auto?0:PULSE.findIndex(P=>off<=P.w*D().win);
   const P=PULSE[q];R.cool=jb+(q===3?0.75:0.4);if(!auto){R.pulses++;R.lastPulseQ=q}
   // the pulse ring itself tells the judgement: PERFECT double solid, GREAT solid, GOOD dashed, MISS a short dotted fizzle
   {const vr=P.r/0.45/30*1.15;
@@ -192,17 +204,20 @@ function doPulse(R,auto,tb,soft){
   if(q===0){fx.bgPunch=1;fx.flash=Math.max(fx.flash,0.12);fx.flashC='228,226,221'}
   else if(q===1){addCombo(R,2);R.od=Math.min(1,R.od+0.05)}
   if(!R.demo){if(q===3)SFX.empty();else SFX.pulse(q);if(!auto)pop(P.n,P.c,q===0?32:24,R.x+24,R.y-26);addScore(R,[100,40,10,0][q]*R.mult)}
-  if(q===3){R.combo=Math.floor(R.combo/2);return}   // off-beat: fizzles, converts nothing, halves combo
+  if(q<=2&&R.tut&&!auto)R.tutGood=(R.tutGood||0)+1;
+  if(q===3){R.combo=Math.floor(R.combo/2);return}
+  bossPulse(R,q,auto,P);   // off-beat: fizzles, converts nothing, halves combo
   R.chain=0;R.chainT=0.6;
   for(const e of R.ents){
     const d=Math.hypot(e.x-R.x,e.y-R.y);if(d>P.r)continue;
     if(e.k===1){convert(R,e,d/P.r*0.12);bolt(R,e)}else e.mag=1;
   }
-  if(R.od>=1&&!od&&!auto){R.od=0;R.odUntil=b+8;if(!R.demo){ripple(R.x,R.y,Math.hypot(VW,viewH),0.7,160);fx.banner={t:0,a:'OVERDRIVE',b:'auto-pulse every beat · double score'};SFX.od();fx.flash=0.7;fx.flashC='236,234,228';fx.zoom=0.06}}
+  if(R.od>=1&&!od&&!auto){R.od=0;R.odUntil=b+8;if(!R.demo){R.odCount++;if(R.odCount>=5)achv('od5');ripple(R.x,R.y,Math.hypot(VW,viewH),0.7,160);fx.banner={t:0,a:'OVERDRIVE',b:'auto-pulse every beat · double score'};SFX.od();fx.flash=0.7;fx.flashC='236,234,228';fx.zoom=0.06}}
 }
 function convert(R,e,delay){if(e.k!==1)return;e.k=2;e.chain=delay;e.mag=1;R.chain++;R.converted++;R.chainT=0.6}
 function onPhase(R,p){
-  const m=modeOf(p),start=p*PB;
+  const m=modeOf(p),start=p*PB,prev=R.gm;
+  if(!R.demo){R.phaseLog.push(R.phaseHit);if(!R.phaseHit&&prev==='runner')achv('runner');if(!R.phaseHit&&prev==='orbit')achv('orbit')}
   if(m!==R.gm){
     // portal: leftover shards turn gold (a reward), old-mode hazards are cleared
     for(const e of R.ents)if(e.k===1){e.k=2;e.mag=1}
@@ -211,7 +226,7 @@ function onPhase(R,p){
   }
   if(R.demo)return;
   R.inv=Math.max(R.inv,R.beat+1.5);
-  fx.banner={t:0,a:MODE_INFO[m].name,b:'',compact:true};
+  if(m!==prev||m==='boss')fx.banner={t:0,a:MODE_INFO[m].name,b:'',compact:true};
   {const D=Math.hypot(VW,viewH);ripple(R.x,R.y,D,0.8,120);ripple(R.x,R.y,D,0.9,18,0.12);ripple(VW/2,viewH/2,D*0.6,0.7,8,0.25)}
   fx.flash=0.75;fx.flashC='236,234,228';fx.shake=Math.max(fx.shake,14);fx.zoom=0.07;fx.glitch=Math.max(fx.glitch,0.25);
   ring(VW/2,viewH/2,'236,234,228',60,0.9,10);ring(VW/2,viewH/2,hslRgb(hueOf(p),100,65),40,1.1,14);
@@ -239,10 +254,11 @@ function driftMove(R,dt){
 function step(R,db,dt){
   const b0=R.beat,b=(R.beat+=db),fb=Math.floor(b),p=phaseOf(fb);
   R.pulse=b>=0?Math.exp(-(b-fb)*5):0;
-  for(let k=Math.floor(b0)+1;k<=fb;k++){spawnBeat(R,k);
+  for(let k=Math.floor(b0)+1;k<=fb;k++){if(R.tut)tutBeat(R,k);else spawnBeat(R,k);
     if(R.demo&&k%2===0)doPulse(R,true);
     if(!R.demo&&k<R.odUntil)doPulse(R,true)}
-  if(p>R.phase){R.phase=p;onPhase(R,p)}
+  if(p>R.phase){R.phase=p;if(!R.tut)onPhase(R,p)}
+  ghostRecord(R);
   // movement
   const ox0=R.x,oy0=R.y;
   if(moveMode(R,db)){if(R.demo)modeAuto(R)}
@@ -281,7 +297,7 @@ function step(R,db,dt){
   }
   R.ents=R.ents.filter(e=>!e.dead);
   if(R.chainT>0){R.chainT-=dt;if(R.chainT<=0&&R.chain>=3&&!R.demo){
-    const bon=R.chain*Math.min(R.chain,15)*5*R.mult;addScore(R,bon);R.bestChain=Math.max(R.bestChain,R.chain);addCombo(R,Math.min(20,R.chain));
+    const bon=R.chain*Math.min(R.chain,15)*5*R.mult;addScore(R,bon);R.bestChain=Math.max(R.bestChain,R.chain);if(R.chain>=15)achv('chain15');if(R.chain>=30)achv('chain30');addCombo(R,Math.min(20,R.chain));
     pop('CHAIN x'+R.chain+'  +'+fmt(bon),'220,218,213',R.chain>=15?38:28,R.x+24,R.y+30);
     if(R.chain>=12){ripple(R.x,R.y,320,0.5,40);fx.shake=Math.max(fx.shake,10);fx.zoom=Math.max(fx.zoom,0.03);ring(R.x,R.y,'220,218,213',40,0.7,8)}}}
   R.ch=Math.min(3,R.ch+db*0.5);
@@ -295,17 +311,23 @@ function toView(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left
 function hitBtn(pt){return pt&&buttons.find(b=>pt.x>=b.x&&pt.x<=b.x+b.w&&pt.y>=b.y&&pt.y<=b.y+b.h)}
 function press(pt,evT){
   initAudio();if(AC&&AC.state==='suspended'&&!(state==='play'&&paused))AC.resume();
+  if(overlay)return overlayPress(pt,evT);
   if(state==='menu'){
     const b=hitBtn(pt);
     if(!b){if(!mus.preview)startPreview();return}
     if(b.id==='mute')return toggleMute();
+    if(b.id==='settings'||b.id==='progress'){SFX.ui();return openOverlay(b.id)}
+    if(b.id==='tutorial'){SFX.ui();return startTutorial()}
+    if(b.id==='diff'){SFX.ui();cfg.diff=DIFF_ORDER[(DIFF_ORDER.indexOf(cfg.diff)+1)%3];saveCfg();return}
     if(b.id==='prev')return chooseTrack(selTrack-1);
     if(b.id==='next')return chooseTrack(selTrack+1);
     if(b.id.startsWith('trk'))return chooseTrack(+b.id.slice(3));
-    SFX.ui();return startRun(b.id==='daily'?'daily':'free');
+    SFX.ui();return playPressed(b.id==='daily'?'daily':'free');
   }
-  if(state==='over'){if(performance.now()-overAt<700)return;const b=pt?hitBtn(pt):{id:'retry'};if(!b)return;if(b.id==='menu')return toMenu();if(b.id==='retry'){SFX.ui();return startRun(run.mode)}return}
-  if(state==='play'){if(paused){const b=pt?hitBtn(pt):{id:'resume'};if(b&&b.id==='menu')return toMenu();if(b&&b.id==='resume')setPause(false);return}if(run.beat>-0.5){const tb=(clockSec(evT)-run.t0)/SPB;if(run.gm!=='drift'){modeAction(run);const spam=tb-(run.lastTap??-9)<0.3;run.lastTap=tb;if(spam){run.cool=Math.max(run.cool,tb+0.5)}else doPulse(run,false,tb,true)}else doPulse(run,false,tb)}}
+  if(state==='over'){if(performance.now()-overAt<700)return;const b=pt?hitBtn(pt):{id:'retry'};if(!b)return;if(b.id==='menu')return toMenu();if(b.id==='retry'){SFX.ui();return startRun(run.mode)}if(b.id==='share'){SFX.ui();shareRun(run).then(m=>{run.shareMsg=m;run.shareAt=performance.now()})}return}
+  if(state==='play'){if(paused){const b=pt?hitBtn(pt):{id:'resume'};if(b&&b.id==='menu')return toMenu();if(b&&b.id==='settings'){SFX.ui();return openOverlay('settings')}if(b&&b.id==='resume')setPause(false);return}
+    if(run.tut&&pt){const b=hitBtn(pt);if(b&&b.id==='skip')return tutFinish(true)}
+    if(run.beat>-0.5){const tb=(clockSec(evT)-cfg.offset/1000-run.t0)/SPB;if(run.gm!=='drift'){modeAction(run);const spam=tb-(run.lastTap??-9)<0.3;run.lastTap=tb;if(spam){run.cool=Math.max(run.cool,tb+0.5)}else doPulse(run,false,tb,true)}else doPulse(run,false,tb)}}
 }
 function toggleMute(){muted=!muted;store.set('pulsar.mute',muted);if(out)out.gain.value=muted?0:1}
 cv.addEventListener('pointerdown',e=>{
@@ -322,21 +344,23 @@ const endTouch=e=>{if(e.pointerId===input.moveId){input.moveId=null;input.px=nul
 cv.addEventListener('pointerup',endTouch);cv.addEventListener('pointercancel',endTouch);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
+  if(overlay){if(overlayKey(e))e.preventDefault();return}
   if(state==='menu'){
     if(e.code==='ArrowLeft'||e.code==='KeyA'){e.preventDefault();initAudio();return chooseTrack(selTrack-1)}
     if(e.code==='ArrowRight'){e.preventDefault();initAudio();return chooseTrack(selTrack+1)}
-    if(e.code==='KeyD'){initAudio();SFX.ui();return startRun('daily')}
+    if(e.code==='KeyD'){initAudio();SFX.ui();return playPressed('daily')}
   }
   if(MOVE.includes(e.code)){input.keys[e.code]=true;e.preventDefault();return}
   if(ACT.includes(e.code)){e.preventDefault();if(e.repeat)return;
-    if(state==='menu'){initAudio();SFX.ui();return startRun('free')}
+    if(state==='menu'){initAudio();SFX.ui();return playPressed('free')}
     return press(null,e.timeStamp)}
   if(e.code==='KeyM')toggleMute();
-  if(e.code==='KeyR'&&state==='play'&&!paused)startRun(run.mode);
+  if(e.code==='KeyR'&&state==='play'&&!paused&&!run.tut)startRun(run.mode);
   if(e.code==='KeyP'&&state==='play')setPause(!paused);
   if(e.code==='Escape'){
     if(state==='play'&&!paused)setPause(true);
     else if(state==='play'&&paused)toMenu();
+    else if(state==='menu'&&overlay)closeOverlay();
     else if(state==='over')toMenu();
   }
 });
@@ -347,7 +371,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(tr
 // ---------- update ----------
 let last=performance.now();
 function update(dt){
-  updatePost(dt);postQuality(dt);fx.shake*=Math.exp(-dt*8);fx.flash=Math.max(0,fx.flash-dt*2.2);fx.glitch=Math.max(0,fx.glitch-dt);
+  updatePost(dt);postQuality(dt);updateToasts(dt);if(state==='play'&&run&&run.tut&&!paused)tutUpdate(run,dt);fx.shake*=Math.exp(-dt*8);fx.flash=Math.max(0,fx.flash-dt*2.2);fx.glitch=Math.max(0,fx.glitch-dt);
   fx.zoom*=Math.exp(-dt*6);fx.portal=Math.max(0,fx.portal-dt*1.4);fx.bgPunch=(fx.bgPunch||0)*Math.exp(-dt*8);fx.hurt=Math.max(0,fx.hurt-dt*1.5);
   if(fx.banner){fx.banner.t+=dt;if(fx.banner.t>2.4)fx.banner=null}
   let R=run;
