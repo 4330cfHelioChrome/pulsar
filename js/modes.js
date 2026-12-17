@@ -50,7 +50,8 @@ const RUN_RHY=[
   [[0,1,2,3],[0,1.5,3],[0,0.5,2,3],[0,1,2,2.5],[0,1.5,2,3.5],[0,2,2.5,3],[0,1,1.5,3]], // second
   [[0,0.5,1,2,3],[0,0.75,1.5,2,3],[0,1,1.5,2,2.5,3],[0,0.5,1,1.5,2,3],[0,1.5,3,3.5],[0,0.5,1.5,2,2.5,3.5]] // later
 ];
-const runGrace=()=>clamp(0.09/SPB,0.12,0.3); // how late (beats) a flip may land and still clear the obstacle
+const runGrace=()=>clamp(0.17/SPB,0.25,0.5); // how late (beats) a flip may land and still clear the obstacle (~170 ms)
+const runGap=()=>Math.max(0.5,0.25/SPB);       // shortest gap between obstacles (beats, at least 250 ms): fast tracks drop half-beat runs
 function genRunner(R,k){
   if(k%4)return;
   const p=phaseOf(k),ib=k%PB;if(ib<4||ib>=28)return;
@@ -58,7 +59,7 @@ function genRunner(R,k){
   if(!R.rPh||R.rPh.id!==ph){const A=tier[Math.floor(r()*tier.length)];let B=tier[Math.floor(r()*tier.length)];if(B===A)B=tier[(tier.indexOf(A)+1)%tier.length];R.rPh={id:ph,A,B}}
   const bar=(k>>2)%4,pat=bar===2?R.rPh.B:R.rPh.A;
   for(const off of pat){
-    const t=k+off;if(t-R.lastSpike<0.5)continue;
+    const t=k+off;if(t-R.lastSpike<runGap()-1e-6)continue;
     // a long gap before it allows a tall pillar; quick runs stay spikes
     const gap=t-R.lastSpike,side=-R.lastSide;R.lastSide=side;R.lastSpike=t;
     R.obs.push({type:gap>=1.5&&r()<0.4?'pillar':'spike',b:t,side,done:false});
@@ -121,8 +122,10 @@ function updateMode(R,b,db,inv){
     const r=rails();
     for(const o of R.obs){
       if(o.done||o.b+runGrace()>b)continue;o.done=true;
-      // standing on that rail, or flipping toward it, counts (mid-air is not a safe spot)
-      const on=(o.side<0?R.y<r.top+48:R.y>r.bot-48)||(R.grav===o.side&&Math.abs(R.y-r.cy)<r.H/2-48)||(o.type==='pillar'&&(o.side<0?R.y<r.top+r.H*0.42+16:R.y>r.bot-r.H*0.42-16));
+      // on that rail, or heading toward it and already past the middle, counts; a late flip that is
+      // already leaving, or an early flip for the next obstacle that has only just left, is safe
+      const dr=o.side<0?R.y-r.top:r.bot-R.y;
+      const on=dr<48||(R.grav===o.side&&dr<r.H*0.45)||(o.type==='pillar'&&(o.side<0?R.y<r.top+r.H*0.42+16:R.y>r.bot-r.H*0.42-16));
       if(on){o.broke=true;if(!inv&&!R.demo){hit(R);if(state==='over')return}}
       else if(!R.demo){R.dodges++;addCombo(R,1);addScore(R,20*R.mult)}
     }
