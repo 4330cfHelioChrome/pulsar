@@ -57,7 +57,16 @@ Measured with bots over 80 s: doing nothing ~4k, mashing ~4k, random tapping ~60
 
 ## Theme: SIGNAL (monochrome)
 The whole game uses one ink (`#eceae4`) on one paper (`#090909`). No hue anywhere. Defined in `js/theme.js`.
-- **Meaning by form, not colour:** hazards (shards, spikes, pillars, lasers) are *solid ink*. Safe things (notes, ring gaps) are *outlines*. Converted shards are bold plus signs in a square. Warnings (edge attacks, laser lanes, runner walls) are *45° hatching*.
+- **Meaning by form, not colour:** hazards (shards, spikes, pillars, lasers) are *solid ink*. Shards are large solid darts pointing where they fly; notes are thin empty rings. Safe things (notes, ring gaps) are *outlines*. Converted shards are bold plus signs in a square. Warnings (edge attacks, laser lanes, runner walls) are *45° hatching*.
+- **Judgements look different, not just read different:**
+
+  | Judgement | Popup | Pulse ring |
+  |---|---|---|
+  | PERFECT | big inverted block that pops up | two solid rings |
+  | GREAT | outlined box | one solid ring |
+  | GOOD | plain text | dashed ring |
+  | MISS | dim struck-through text that shakes and sinks | short dotted fizzle |
+  | EMPTY / TOO FAST | dashed box with ∅ / !! | none |
 - **Emphasis by inversion:** during Overdrive the whole frame inverts (paper becomes ink), and it flashes inverted on a hit and on each phase drop. PERFECT pops up as an inverted tag.
 - **Type:** **Syne** 800 for display (logo, banners, ranks, track names) and **JetBrains Mono** for numbers, letter-spaced caps labels and body text (Google Fonts).
 - **Layout:** Swiss-style hairlines, corner-bracket frames, index numbers (01 / 02 / 03), rectangular buttons (primary = ink block with an arrow, secondary = hairline; hover inverts). No rounded glass panels or gradients.
