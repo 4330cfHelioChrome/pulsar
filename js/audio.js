@@ -1,6 +1,6 @@
 // Pulsar - WebAudio synth engine, pattern sequencer, sound effects, spectrum analyser
 'use strict';
-let AC=null,out,comp,music,sfxBus,bassBus,delayIn,delayNode,noiseBuf,analyser,muted=store.get('pulsar.mute',false);
+let AC=null,out,comp,music,musicLP,tapeOn=false,sfxBus,bassBus,delayIn,delayNode,noiseBuf,analyser,muted=store.get('pulsar.mute',false);
 const freq=new Uint8Array(128);
 const fft={bass:0,mid:0,high:0,live:false};
 function initAudio(){
@@ -9,7 +9,8 @@ function initAudio(){
   comp=AC.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=4;
   out=AC.createGain();out.gain.value=muted?0:1;comp.connect(out);out.connect(AC.destination);
   analyser=AC.createAnalyser();analyser.fftSize=256;analyser.smoothingTimeConstant=0.72;comp.connect(analyser);
-  music=AC.createGain();music.gain.value=0.55;music.connect(comp);
+  music=AC.createGain();music.gain.value=0.55;
+  musicLP=AC.createBiquadFilter();musicLP.type='lowpass';musicLP.frequency.value=20000;musicLP.Q.value=0.9;music.connect(musicLP);musicLP.connect(comp);
   sfxBus=AC.createGain();sfxBus.gain.value=0.5;sfxBus.connect(comp);
   bassBus=AC.createGain();bassBus.connect(music);
   delayIn=AC.createGain();delayIn.gain.value=0.3;
@@ -34,10 +35,13 @@ function readSpectrum(pulse,dt){
 }
 function gn(dest){const n=AC.createGain();n.gain.value=0;n.connect(dest);return n}
 function env(n,t,a,peak,d){n.gain.setValueAtTime(0.0001,t);n.gain.exponentialRampToValueAtTime(peak,t+a);n.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
-function osc(type,f,t,dur,dest){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(dest);o.start(t);o.stop(t+dur+0.05);return o}
+function osc(type,f,t,dur,dest){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(tapeOn){o.detune.setValueAtTime(tapeDet(t),t);o.detune.linearRampToValueAtTime(tapeDet(t+dur),t+dur)}
+  o.connect(dest);o.start(t);o.stop(t+dur+0.05);return o}
 function filt(type,f,q,dest){const b=AC.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;b.connect(dest);return b}
 function noise(t,dur,type,f,vol,q,dest,loop){
   const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=!!loop;
+  if(tapeOn){s.playbackRate.setValueAtTime(2**(tapeDet(t)/1200),t);s.playbackRate.linearRampToValueAtTime(2**(tapeDet(t+dur)/1200),t+dur)}
   const n=gn(dest),fl=filt(type,f,q,n);s.connect(fl);env(n,t,0.002,vol,dur);
   s.start(t,Math.random()*0.5);s.stop(t+dur+0.05);return{fl,n};
 }
@@ -91,7 +95,26 @@ const SFX={
 // ---------- sequencer ----------
 const vel=(pat,i)=>{const c=pat&&pat[i];return c==='x'?1:c==='o'?0.55:0};
 const PERC='...x.....x....x.';
-const mus={step:0,next:0,t0:0,preview:false};
+const mus={step:0,next:0,t0:0,preview:false,stop:null};
+// ---------- tape-stop wind-down: tempo stretches, pitch slides down, filter closes, volume fades ----------
+const tapeK=t=>mus.stop?clamp((t-mus.stop.t0)/mus.stop.dur,0,1):0;
+const tapeDet=t=>-1700*Math.pow(tapeK(t),1.25);
+function windDown(dur){
+  if(!AC||mus.stop)return;
+  const t=AC.currentTime,lvl=state==='menu'&&mus.preview?3:null;
+  mus.stop={t0:t,dur,lvl};
+  music.gain.cancelScheduledValues(t);music.gain.setValueAtTime(Math.max(music.gain.value,0.0002),t);
+  music.gain.linearRampToValueAtTime(music.gain.value*0.75,t+dur*0.55);music.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  musicLP.frequency.cancelScheduledValues(t);musicLP.frequency.setValueAtTime(20000,t);musicLP.frequency.exponentialRampToValueAtTime(220,t+dur);
+  delayIn.gain.cancelScheduledValues(t);delayIn.gain.setValueAtTime(0.3,t);delayIn.gain.linearRampToValueAtTime(0.6,t+dur*0.5);
+}
+// restore the chain before new music starts
+function musicReset(gain){
+  if(!AC)return;const t=AC.currentTime;mus.stop=null;
+  musicLP.frequency.cancelScheduledValues(t);musicLP.frequency.setValueAtTime(20000,t);
+  delayIn.gain.cancelScheduledValues(t);delayIn.gain.setValueAtTime(0.3,t);
+  music.gain.cancelScheduledValues(t);music.gain.setValueAtTime(gain,t);
+}
 // lvl: forced intensity for the menu preview (no build-ups or drops)
 function playStep(step,t,lvl){
   if(step<0){if(step%4===0)I.click(t);return}
@@ -113,6 +136,12 @@ function playStep(step,t,lvl){
 }
 setInterval(()=>{
   if(!AC||paused)return;
+  if(mus.stop){
+    const S=mus.stop;if(AC.currentTime>S.t0+S.dur)return;
+    tapeOn=true;
+    while(mus.next<AC.currentTime+0.12&&mus.next<S.t0+S.dur){playStep(mus.step,mus.next,S.lvl);mus.next+=SPB/4*(1+3*tapeK(mus.next));mus.step++}
+    tapeOn=false;return;
+  }
   const live=state==='play',prev=state==='menu'&&mus.preview;
   if(!live&&!prev)return;
   while(mus.next<AC.currentTime+0.12){playStep(mus.step,mus.next,prev?3:null);mus.next+=SPB/4;mus.step++}
