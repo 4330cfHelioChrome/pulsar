@@ -73,17 +73,16 @@ function drawMenu(){
   // bottom bar
   hline(M,VW-M,viewH-56,0.2);
   label(mus.preview?'▶ PREVIEWING · '+track.name.toUpperCase():'CLICK ANYWHERE TO LISTEN',M,viewH-30,10,mus.preview?ink(0.6):ink(0.35+0.3*Math.abs(Math.sin(t*2))));
-  btn('mute',VW-M-112,viewH-45,112,30,muted?'SOUND OFF':'SOUND ON',false);
-  levelBadge(VW-M-128,viewH-30);
-  const lockT=(performance.now()-lockMsgAt)/1000,T0=TRACKS[selTrack];
+  ibtn('mute',VW-M-36,viewH-46,36,32,muted?'mute':'sound',muted?'SOUND OFF':'SOUND ON');
+  levelBadge(VW-M-52,viewH-30);
   const dt=TRACKS[dailyTrack()],legend=[['01','DRIFT','move · tap on the beat to pulse'],['02','RUNNER','flip gravity on each obstacle beat'],['03','ORBIT','reverse before the laser fires'],['··','RULE','solid = danger · outline = safe']];
   if(wide){
     // left column: logo, tagline, actions, legend
     const L=drawLogo(M-4,viewH*0.25,150,'left',VW*0.5-M),size=L.size,ly=viewH*0.25;
     g.font=FM(13,400);g.textAlign='left';g.textBaseline='middle';g.fillStyle=ink(0.7);g.fillText('move freely. pulse on the beat. turn danger into points.',M,ly+size*0.95);
     const by=viewH*0.45,bw=Math.min(230,(VW*0.46-M-12)/2);
-    btn('play',M,by,bw,56,trackOpen(T0)?'PLAY':'LOCKED · LV '+trackLv(T0),trackOpen(T0));btn('daily',M+bw+12,by,bw,56,'DAILY RUN',false);
-    label(lockT<2.2?'UNLOCK AT LEVEL '+trackLv(T0):track.name.toUpperCase()+' · BEST '+fmt(bestOf(track)),M,by+76,9,lockT<2.2?ink(0.6+0.4*Math.abs(Math.sin(lockT*9))):ink(0.4));label(dt.name.toUpperCase()+' · TODAY '+fmt(store.get(bestKey('daily'),0)),M+bw+12,by+76,9,ink(0.4));
+    btn('play',M,by,bw,56,'PLAY',true);btn('daily',M+bw+12,by,bw,56,'DAILY RUN',false);
+    label(track.name.toUpperCase()+' · BEST '+fmt(bestOf(track)),M,by+76,9,ink(0.4));label(dt.name.toUpperCase()+' · TODAY '+fmt(store.get(bestKey('daily'),0)),M+bw+12,by+76,9,ink(0.4));
     subRow(M,by+98,bw*2+12,38);
     const gy=viewH*0.66+40;hline(M,M+bw*2+12,gy-18,0.15);
     legend.forEach((l,i)=>{const y=gy+i*24;label(l[0],M,y,10,ink(0.35));label(l[1],M+36,y,10,ink(0.95));g.font=FM(12,400);g.textAlign='left';g.fillStyle=ink(0.5);g.fillText(l[2],M+120,y)});
@@ -93,8 +92,8 @@ function drawMenu(){
     centerText('move freely. pulse on the beat.',VW/2,ly+size*0.95,13,ink(0.7),s=>FM(s,400));
     const ty=ly+size*1.55,rh=clamp((viewH-ty-330)/TRACKS.length,44,60);trackList(M,ty,VW-M*2,rh);
     const by=ty+30+rh*TRACKS.length+28,bw=(VW-M*2-12)/2;
-    btn('play',M,by,bw,58,trackOpen(T0)?'PLAY':'LOCKED · LV '+trackLv(T0),trackOpen(T0));btn('daily',M+bw+12,by,bw,58,'DAILY RUN',false);
-    label(lockT<2.2?'UNLOCK AT LEVEL '+trackLv(T0):'BEST '+fmt(bestOf(track)),M,by+76,9,lockT<2.2?ink(0.9):ink(0.4));label('TODAY '+fmt(store.get(bestKey('daily'),0)),M+bw+12,by+76,9,ink(0.4));
+    btn('play',M,by,bw,58,'PLAY',true);btn('daily',M+bw+12,by,bw,58,'DAILY RUN',false);
+    label('BEST '+fmt(bestOf(track)),M,by+76,9,ink(0.4));label('TODAY '+fmt(store.get(bestKey('daily'),0)),M+bw+12,by+76,9,ink(0.4));
     subRow(M,by+96,VW-M*2,40);
     const gy=by+170;if(gy+legend.length*24<viewH-70){hline(M,VW-M,gy-18,0.15);
       legend.forEach((l,i)=>{const y=gy+i*24;label(l[0],M,y,10,ink(0.35));label(l[1],M+36,y,10,ink(0.95));g.font=FM(11,400);g.textAlign='left';g.fillStyle=ink(0.5);g.fillText(l[2],M+116,y)})}
@@ -102,11 +101,11 @@ function drawMenu(){
 }
 // secondary actions: difficulty selector, settings, progress, tutorial
 function subRow(x,y,w,h){
-  const n=4,gap=8,bw=(w-gap*(n-1))/n;
-  btn('diff',x,y,bw,h,'◂ '+DIFFS[cfg.diff].n+' ▸',false);
-  btn('settings',x+(bw+gap),y,bw,h,'SETTINGS',false);
-  btn('progress',x+(bw+gap)*2,y,bw,h,'PROGRESS',false);
-  btn('tutorial',x+(bw+gap)*3,y,bw,h,'TUTORIAL',false);
+  const gap=8,iw=h+6,dw=w-(iw+gap)*3;
+  btn('diff',x,y,dw,h,'◂ '+DIFFS[cfg.diff].n+' ▸',false);
+  ibtn('settings',x+dw+gap,y,iw,h,'settings','SETTINGS');
+  ibtn('progress',x+dw+gap+(iw+gap),y,iw,h,'progress','PROGRESS');
+  ibtn('tutorial',x+dw+gap+(iw+gap)*2,y,iw,h,'tutorial','TUTORIAL');
 }
 // level badge: "LV 04" + a thin XP bar
 function levelBadge(xr,y){
@@ -126,7 +125,6 @@ function trackList(x,y,w,rh){
     label(pad2(i+1),x+14,mid,10,c2);
     const nameW=w*0.5;fitFont(T.name,FD,Math.min(24,rh*0.38),nameW-60);g.textAlign='left';g.textBaseline='middle';g.fillStyle=c;g.fillText(T.name,x+52,mid-rh*0.12);
     label(T.genre.toUpperCase()+' · '+T.bpm,x+52,mid+rh*0.24,9,c2);
-    if(!trackOpen(T)){label('LV '+trackLv(T),x+w-14,mid-rh*0.1,11,c,'right');label('LOCKED',x+w-14,mid+rh*0.24,9,c2,'right');if(sel&&mus.preview)eqBars(x+w*0.62,mid-10,22,20,paper(0.85),4);hline(x,x+w,ry+rh,0.15);return}
     const best=bestOf(T);g.font=FM(14,700);g.textAlign='right';g.fillStyle=best?c:c2;g.fillText(best?fmt(best):'—',x+w-14,mid-rh*0.1);
     label('BEST',x+w-14,mid+rh*0.24,9,c2,'right');
     if(sel&&mus.preview)eqBars(x+w*0.62,mid-10,22,20,paper(0.85),4);
@@ -178,7 +176,7 @@ function drawOver(){
   }
   if(t>0.7){const by=y0+ph-P-52,bx=wide?sx:x0+P,bw=wide?(sw-24)/3:(pw-P*2-24)/3;
     btn('retry',bx,by,bw,52,'RETRY',true);btn('menu',bx+bw+12,by,bw,52,'MENU',false);
-    const sm=R.shareMsg&&performance.now()-R.shareAt<2500;btn('share',bx+(bw+12)*2,by,bw,52,sm?R.shareMsg:'SHARE',false,sm||undefined);
+    const sm=R.shareMsg&&performance.now()-R.shareAt<2500;ibtn('share',bx+(bw+12)*2,by,bw,52,sm?'check':'share',sm?R.shareMsg:'SHARE',sm);
     if(wide)label('SPACE · RETRY    ESC · MENU',x0+P,by+26,9,ink(0.35))}
   g.restore();g.globalAlpha=1;
 }
@@ -188,7 +186,7 @@ function drawPause(){
   box(x,y,w,h,0.7,0.18,14);
   label('PAUSED · '+track.name.toUpperCase(),x+24,y+30,10,ink(0.5));hline(x+24,x+w-24,y+48,0.2);
   headline('PAUSED',VW/2,y+108,64,1,2,w-48);
-  const bw=(w-72)/3;btn('resume',x+24,y+h-80,bw,52,'RESUME',true);btn('settings',x+36+bw,y+h-80,bw,52,'SETTINGS',false);btn('menu',x+48+bw*2,y+h-80,bw,52,'MENU',false);
+  const bw=(w-48-52-24)/2;btn('resume',x+24,y+h-80,bw,52,'RESUME',true);btn('menu',x+36+bw,y+h-80,bw,52,'MENU',false);ibtn('settings',x+w-24-52,y+h-80,52,52,'settings','SETTINGS');
   label('SPACE · RESUME    ESC · MENU',VW/2,y+h+24,9,ink(0.35),'center');
 }
 
