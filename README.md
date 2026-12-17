@@ -108,6 +108,50 @@ The whole game uses one ink (`#eceae4`) on one paper (`#090909`). No hue anywher
 - When the song stops (game over, or switching tracks in the menu) it does not cut off: tempo stretches, pitch slides down (more than an octave), a lowpass filter closes, echo swells and the volume fades. That takes 2.2 s at game over and 0.5 s on a track change.
 - It is implemented in `js/audio.js` (`windDown`, `musicReset`): the scheduler keeps playing steps at a stretching interval while the `music → musicLP → compressor` chain closes. Retry, menu and new previews reset the chain.
 
+## Boss phase: CORE
+- Every 6th phase (phase 6, 12, ...) is a boss phase. A hexagonal CORE drifts in a figure-8 and fires beat patterns that rotate each bar: radial rings, spirals, an aimed fan with a ring of notes, and cross lines.
+- Pulse **inside the dashed range circle** around the core to damage it: PERFECT 3, GREAT 2, GOOD 1 (overdrive auto-pulses deal 2). Touching the core body hurts.
+- Core HP depends on difficulty (EASY 28 · NORMAL 40 · HARD 54). Break it for a bonus of 4000 × (phase+1) × multiplier; if it survives to beat 28 it escapes ("CORE ESCAPED").
+- A segmented CORE health bar appears at the top centre.
+
+## Difficulty
+Chosen in the menu (`◂ NORMAL ▸`) or in settings; stored per run, with separate best scores and ghosts per difficulty.
+
+| | EASY | NORMAL | HARD |
+|---|---|---|---|
+| Judgement windows | ×1.35 | ×1 | ×0.8 |
+| Harmony lost per hit | 14 | 22 | 30 |
+| Shard speed | ×0.86 | ×1 | ×1.12 |
+| Formation density | ×0.72 | ×1 | ×1.25 |
+| Score | ×0.75 | ×1 | ×1.35 |
+| RUNNER rhythm set | one tier easier | normal | one tier harder |
+
+## Progression (levels, unlocks, achievements)
+- Each finished run gives XP = score/160 + 30 per phase + 40. Level L → L+1 needs 400 + 250·L XP. The menu shows a level badge (bottom right).
+- Unlocks by level: tracks (Deep Current LV 2, Hyperdrive LV 6, Solar Wind LV 10), ship skins (Needle 3, Halo 5, Cross 7, Block 9, Star 12), trails (Dots 4, Ribbon 8, Ladder 11). Locked tracks show `LV n / LOCKED`; PLAY says what level is needed.
+- 22 achievements (ranks, chains, ×8, overdrives, clean RUNNER/ORBIT phases, CORE kills, daily streak, calibration...). They pop as toasts and are listed in **PROGRESS**.
+- The results screen shows the XP gained, the level bar, new unlocks and new achievements.
+
+## Ghost of best run
+When a run sets a new best, your path and score are saved (8 samples per beat, per track + difficulty; the daily run has its own ghost). On the next run a dashed outline ship marked BEST replays that path, and the HUD shows `VS BEST ±n` (your score minus the ghost's at the same beat). Can be turned off in settings.
+
+## Daily share card
+The results screen has a **SHARE** button (Web Share on phones, clipboard elsewhere). The text has the rank, score, difficulty and one square per phase: ■ clean, ▣ cleared with a hit, □ where the run ended.
+
+## Settings
+Difficulty, music volume, effect volume, visual effects (OFF / LOW / FULL post effects), screen shake, flashes and inversion (off = no white flashes, no frame inversion, no glitch or ripple), ghost, ship skin, trail, audio offset (±5 ms steps). Also opens from the pause screen. Stored in `localStorage` (`pulsar.cfg`).
+
+## Calibration (judgement offset)
+SETTINGS → CALIBRATE plays a click every 0.5 s. Tap / click / Space on each click; the first 4 are ignored, then the median of your offsets is shown on an EARLY–LATE timeline. SAVE stores it (rounded to 5 ms) as the audio offset, which is subtracted from every pulse's timing before judging. Use it if PERFECTs feel early or late (Bluetooth audio usually needs +100 ms or more).
+
+## Tutorial
+Starts automatically on the first PLAY (or from the menu / settings). Five short steps on Neon Drive with no damage: MOVE (collect rings), PULSE (4 GOOD or better on the beat), CONVERT (turn shards into points), RUNNER (flip gravity), ORBIT (reverse before the laser). A card at the bottom shows the goal and progress; SKIP ends it.
+
+## PWA (install / offline)
+- `manifest.webmanifest`: name, fullscreen display, #090909 colours, icons (SVG, 192, 512, maskable 512).
+- `sw.js`: precaches every file; stale-while-revalidate for the site and Google Fonts, so the game runs offline after the first visit. The deploy workflow replaces `__BUILD__` in `sw.js` with the commit id so each release gets a fresh cache.
+- Registered from `js/main.js` (only over http/https).
+
 ## Input notes
 - Clicks/taps are mapped through the canvas's real on-screen box, so buttons hit correctly on mobile browsers whose toolbars change the viewport height.
 - On the results and pause screens only the buttons react to clicks/taps (Space = retry/resume, Esc = menu), so a stray tap never restarts a run.
@@ -115,15 +159,20 @@ The whole game uses one ink (`#eceae4`) on one paper (`#090909`). No hue anywher
 - Camera zoom/punch effects apply to the background layer only; the ship always stays exactly under the cursor.
 
 ## Keys
-Menu: ← / → change track, Space play, D daily run. In game: M mute · P / Esc pause · R restart · Esc on pause/results returns to the menu.
+Menu: ← / → change track, Space play, D daily run, Esc closes settings/progress. Calibration: Space taps. In game: M mute · P / Esc pause · R restart · Esc on pause/results returns to the menu.
 
 ## Files
-- `index.html` - page shell; loads the CSS and scripts in order, favicons.
-- `img/` - favicon (SVG, 32 px PNG, 180 px apple-touch icon).
+- `index.html` - page shell; loads the CSS and scripts in order, favicons, manifest.
+- `manifest.webmanifest`, `sw.js` - PWA manifest and offline service worker.
+- `img/` - favicon (SVG, 32 px PNG, 180 px apple-touch icon) and app icons (192, 512, maskable 512).
 - `css/style.css` - full-screen canvas styling.
 - `js/core.js` - canvas sizing, utilities, constants (phases, ranks, timing windows).
 - `js/post.js` - post effects (bleed, echo trails, inversion ripples) and screen transitions, with automatic quality steps.
 - `js/theme.js` - SIGNAL theme: palette, fonts, text helpers, frames, buttons, tags, hatching, grain, oscilloscope line, inversion.
+- `js/meta.js` - settings, difficulty table, profile/XP/levels, unlocks (skins, trails, tracks), achievements, ghost recording, share text.
+- `js/boss.js` - CORE boss phase: movement, beat patterns, damage, HUD bar.
+- `js/tutorial.js` - five-step tutorial.
+- `js/screens.js` - settings, progress and calibration overlays, achievement toasts.
 - `js/tracks.js` - the 5 music tracks as data (patterns, chords, palettes) and track switching.
 - `js/audio.js` - WebAudio synth instruments, pattern sequencer, spectrum analyser, sound effects.
 - `js/modes.js` - DRIFT/RUNNER/ORBIT: mode switching, positioning, track-driven obstacle generation, collisions, demo pilot, mode drawing.
