@@ -56,7 +56,12 @@ Measured with bots over 80 s: doing nothing ~4k, mashing ~4k, random tapping ~60
 - Telegraphs: point attacks show a reticle with a countdown arc; edge attacks (rain, comet) flash a warning band on that edge.
 - Chain lightning between converted shards, shard motion trails, ship thruster particles, red edge pulse at low harmony.
 - Menu: beat-bouncing logo, track carousel with live preview (click anywhere to hear the selected track), how-to-play strip.
-- Glass-panel HUD: segmented harmony bar, overdrive meter, multiplier ring, phase progress, now-playing panel. Narrow/portrait screens get a compact layout.
+- Glass-panel HUD: segmented harmony bar, overdrive meter, multiplier ring, phase progress, now-playing panel. Narrow/portrait screens get a compact layout (the mode chip moves under the harmony panel).
+- Typography: **Unbounded** (headlines, numbers) + **Sora** (UI text) from Google Fonts. Small caps labels are letter-spaced, large text gets a soft drop shadow, headlines have a chromatic split with a gradient face, and score popups have a glowing outline. Track names, banners and result numbers shrink to fit their space.
+
+## Music wind-down (tape stop)
+- When the song stops (game over, or switching tracks in the menu) it does not cut off: tempo stretches, pitch slides down (more than an octave), a lowpass filter closes, echo swells and the volume fades. That takes 2.2 s at game over and 0.5 s on a track change.
+- It is implemented in `js/audio.js` (`windDown`, `musicReset`): the scheduler keeps playing steps at a stretching interval while the `music → musicLP → compressor` chain closes. Retry, menu and new previews reset the chain.
 
 ## Input notes
 - Clicks/taps are mapped through the canvas's real on-screen box, so buttons hit correctly on mobile browsers whose toolbars change the viewport height.
