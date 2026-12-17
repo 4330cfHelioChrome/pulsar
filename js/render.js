@@ -161,7 +161,9 @@ function drawFX(){
     g.lineTo(bl.x2,bl.y2);g.stroke()}
   g.globalCompositeOperation='source-over';g.textAlign='left';g.textBaseline='middle';
   for(const p of pops){const k=p.l/p.ml,sc=k<0.15?0.6+k/0.15*0.5:1.1-(k-0.15)*0.15,x=Math.min(p.x,VW-280),y=p.y-k*40;
-    g.font=FD(p.size*sc);g.lineWidth=4;g.strokeStyle=`rgba(5,3,12,${0.6*(1-k*k)})`;g.strokeText(p.txt,x,y);g.fillStyle=`rgba(${p.c},${1-k*k})`;g.fillText(p.txt,x,y)}
+    const a=1-k*k;g.font=FD(p.size*sc);g.lineJoin='round';g.lineWidth=5;
+    g.save();g.shadowColor=`rgba(${p.c},${0.7*a})`;g.shadowBlur=14;g.strokeStyle=`rgba(5,3,12,${0.75*a})`;g.strokeText(p.txt,x,y);g.restore();
+    g.fillStyle=`rgba(${p.c},${a})`;g.fillText(p.txt,x,y);g.globalAlpha=0.55*a;g.fillStyle='#fff';g.save();g.beginPath();g.rect(x-10,y-p.size,2000,p.size*0.62);g.clip();g.fillText(p.txt,x,y);g.restore();g.globalAlpha=1}
 }
 function drawOverlays(R){
   if(vign)g.drawImage(vign,0,0,VW,viewH);
