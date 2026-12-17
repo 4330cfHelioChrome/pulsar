@@ -30,17 +30,24 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 - **Overdrive**: your own PERFECT/GREAT pulses fill the meter. When full: 8 beats of automatic pulses and double score.
 
 ## Structure
-- Music: 6 melodic electronic tracks synthesized live with WebAudio (no audio files). Each has a hand-written 8-bar hook and counter-melody over a 4-chord progression:
+- Music: 12 melodic electronic tracks synthesized live with WebAudio (no audio files), grouped into 3 packs of 4. Each has a hand-written 8-bar hook and counter-melody over a 4-chord progression, and its own pair of transition effects (see Song transitions):
 
-  | Track | Genre | BPM | Key / chords | Flavour |
-  |---|---|---|---|---|
-  | Neon Drive | Melodic Trance | 128 | A minor · Am F C G | gated supersaw chords, rolling offbeat bass, square arps |
-  | Bitstorm | Chip Electro | 140 | C minor · Cm Ab Eb Bb | square chords and lead, short noise drums |
-  | Deep Current | Future House | 122 | E minor · Em7 Cmaj7 Am7 B7 | syncopated lead, vocal chops, claps, chord stabs |
-  | Prism Fall | Future Bass | 150 | F major · Bbmaj7 C Am7 Dm7 | half-time drums, pumping supersaw chords, chops |
-  | Hyperdrive | Liquid DnB | 172 | D minor · Dm Bb F C | long soaring lead, reese bass |
-  | Solar Wind | Synthwave | 108 | F# minor · F#m D A E | big snare with echo, vibrato lead |
+  | Pack | Track | Genre | BPM | Key / chords | Drop / breakdown transition |
+  |---|---|---|---|---|---|
+  | FIRST LIGHT (melodic, bright) | Neon Drive | Melodic Trance | 128 | A minor · Am F C G | tunnel / zoom out |
+  | | Deep Current | Future House | 122 | E minor · Em7 Cmaj7 Am7 B7 | stretch / wave |
+  | | Prism Fall | Future Bass | 150 | F major · Bbmaj7 C Am7 Dm7 | shatter / flip |
+  | | Glasswork | Progressive House | 124 | D major · Bm G D A | mirror / zoom out |
+  | OVERCLOCK (fast, heavy) | Bitstorm | Chip Electro | 140 | C minor · Cm Ab Eb Bb | pixel / strobe |
+  | | Hyperdrive | Liquid DnB | 172 | D minor · Dm Bb F C | rewind / spin |
+  | | Redline | Big Room | 128 | F minor · Fm Db Ab Eb | strobe / stretch |
+  | | Static Bloom | Glitch Hop | 105 | C# minor · C#m A E B | stutter / pixel |
+  | AFTERGLOW (night, warm) | Solar Wind | Synthwave | 108 | F# minor · F#m D A E | rewind / flip |
+  | | Low Tide | Chillwave | 96 | Eb major · Abmaj7 Gm7 Fm7 Bb7 | wave / mirror |
+  | | Halcyon | Melodic Dubstep | 140 | B minor · G D A Bm | spin / tunnel |
+  | | Night Swim | UK Garage | 132 | G minor · Gm9 Ebmaj7 Cm7 D7 | stutter / shatter |
 
+  The menu shows one pack at a time as tabs above its 4 tracks (click a tab, or ↑ / ↓).
   Each track has its own palette, entity speed (so fast tempos stay fair) and best score.
 - Song form: every 32-beat phase is one 8-bar section of the song, so a run plays like a full track:
 
@@ -129,6 +136,26 @@ The whole game uses one ink (`#eceae4`) on one paper (`#090909`). No hue anywher
 - **Performance:** the full-resolution frame is read once per frame; everything else uses small buffers. Quality steps down automatically (full → bleed only → off) when frames are slow and comes back when they are fast again.
 - Fixed: before a run starts (negative beats) the game counted as being in Overdrive, so the screen inverted during the count-in.
 
+## Song transitions (`js/trans.js`)
+Every track has two signature transitions: one into each drop (DROP, DROP 2, BOSS DROP) and one into the breakdown. It is armed 2 beats before the section boundary and drawn over the whole game view, in screen space, from a copy of the frame. The usual phase ripples are skipped when one plays.
+
+| Effect | Window (beats around the boundary) | What happens |
+|---|---|---|
+| tunnel | -1 … +0.35 | nested zooming copies, then a zoom-blur burst |
+| zoom out | 0 … +1.6 | the view snaps out to a 3×3 wall of screens and glides back |
+| flip | -0.5 … +0.5 | the screen flips over like a card |
+| spin | -0.5 … +0.75 | one full turn |
+| shatter | -0.25 … +0.9 | the frame breaks into 40 shards that fly apart |
+| stutter | -1 … +0.1 | frozen slices repeat like a skipping buffer |
+| rewind | -1 … +0.2 | tape rewind: rolling picture, sheared bands, ◀◀ and a running timecode |
+| pixel | -1 … +0.6 | mosaic down to big blocks and back |
+| strobe | -1 … 0 | inverts on eighths (dims instead with flashes off) |
+| stretch | -0.25 … +1.3 | squash and spring back |
+| wave | -0.75 … +0.75 | sine ripple through 60 strips |
+| mirror | -0.5 … +0.6 | kaleidoscope fold |
+
+Each has a matching sound in the last beat: tape squeal for rewind, gated stutter, glass break for shatter, bit blips for pixel, a whoosh for the rest. Transitions are off in the demo and tutorial, and with Visual effects set to LOW.
+
 ## Music wind-down (tape stop)
 - When the song stops (game over, or switching tracks in the menu) it does not cut off: tempo stretches, pitch slides down (more than an octave), a lowpass filter closes, echo swells and the volume fades. That takes 2.2 s at game over and 0.5 s on a track change.
 - It is implemented in `js/audio.js` (`windDown`, `musicReset`): the scheduler keeps playing steps at a stretching interval while the `music → musicLP → compressor` chain closes. Retry, menu and new previews reset the chain.
@@ -184,7 +211,7 @@ Starts automatically on the first PLAY (or from the menu / settings). Five short
 - Camera zoom/punch effects apply to the background layer only; the ship always stays exactly under the cursor.
 
 ## Keys
-Menu: ← / → change track, Space play, D daily run, Esc closes settings/progress. Calibration: Space taps. In game: M mute · P / Esc pause · R restart · Esc on pause/results returns to the menu.
+Menu: ← / → change track, ↑ / ↓ change pack, Space play, D daily run, Esc closes settings/progress. Calibration: Space taps. In game: M mute · P / Esc pause · R restart · Esc on pause/results returns to the menu.
 
 ## Files
 - `index.html` - page shell; loads the CSS and scripts in order, favicons, manifest.
@@ -195,10 +222,11 @@ Menu: ← / → change track, Space play, D daily run, Esc closes settings/progr
 - `js/post.js` - post effects (bleed, echo trails, inversion ripples) and screen transitions, with automatic quality steps.
 - `js/theme.js` - SIGNAL theme: palette, fonts, text helpers, frames, buttons, tags, hatching, grain, oscilloscope line, inversion.
 - `js/meta.js` - settings, difficulty table, profile/XP/levels, unlocks (skins, trails, tracks), achievements, ghost recording, share text.
+- `js/trans.js` - per-track song transitions (tunnel, zoom out, flip, spin, shatter, stutter, rewind, pixel, strobe, stretch, wave, mirror).
 - `js/boss.js` - CORE boss phase: movement, beat patterns, damage, HUD bar.
 - `js/tutorial.js` - five-step tutorial.
 - `js/screens.js` - settings, progress and calibration overlays, achievement toasts.
-- `js/tracks.js` - the 6 music tracks as data (melodies, chords, drum patterns, palettes), melody parser and track switching.
+- `js/tracks.js` - the 12 music tracks as data (melodies, chords, drum patterns, palettes), packs, per-track transitions, melody parser and track switching.
 - `js/audio.js` - WebAudio synth instruments, song-form sequencer, spectrum analyser, sound effects.
 - `js/modes.js` - DRIFT/RUNNER/ORBIT: mode switching, positioning, track-driven obstacle generation, collisions, demo pilot, mode drawing.
 - `js/game.js` - run state, DRIFT formations, gameplay rules, menu preview, input, update loop.
