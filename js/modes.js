@@ -3,9 +3,9 @@
 const MODES=['drift','runner','orbit'];
 const modeOf=p=>MODES[p%MODES.length];
 const MODE_INFO={
-  drift:{name:'DRIFT',hint:'move freely · pulse on the beat',col:'120,220,255'},
-  runner:{name:'RUNNER',hint:'flip gravity on the beat each spike reaches you',col:'255,170,80'},
-  orbit:{name:'ORBIT',hint:'reverse before the laser fires · ride into the blue gap',col:'200,130,255'}
+  drift:{name:'DRIFT',hint:'move freely · pulse on the beat',col:INK,no:'01'},
+  runner:{name:'RUNNER',hint:'flip gravity on the beat each spike reaches you',col:INK,no:'02'},
+  orbit:{name:'ORBIT',hint:'reverse before the laser fires · ride into the marked gap',col:INK,no:'03'}
 };
 // ---------- geometry ----------
 function rails(){const H=Math.min(viewH*0.62,440),cy=viewH/2;return{top:cy-H/2,bot:cy+H/2,cy,H}}
@@ -91,7 +91,7 @@ function spawnOrbitNow(R,b){
   const gap=((Math.round(ga/TAU*n)%n)+n)%n,vr=o.r/2;
   for(let i=0;i<n;i++){const a=i/n*TAU,d=Math.min(Math.abs(i-gap),n-Math.abs(i-gap));entRaw(R,o.cx,o.cy,Math.cos(a)*vr,Math.sin(a)*vr,d<=hw?0:1,4)}
   R.gaps=(R.gaps||[]).filter(q=>q.t>b);R.gaps.push({a:gap/n*TAU,w:(hw+0.5)/n*TAU,t:b+2,born:b,flip});
-  ring(o.cx,o.cy,'255,90,130',10,0.4,4);
+  ring(o.cx,o.cy,'195,193,188',10,0.4,4);
 }
 
 // ---------- per-step update: pending spawns, obstacle checks ----------
@@ -128,7 +128,7 @@ function updateMode(R,b,db,inv){
       if(s.done||s.t>b)continue;s.done=true;s.fire=b;
       const d=angDiff(R.ang,s.a);
       if(d<0.2&&R.morph<0.3){if(!inv&&!R.demo){hit(R);if(state==='over')return}}
-      else if(!R.demo&&d<0.9){R.dodges++;addCombo(R,2);addScore(R,40*R.mult);if(d<0.45)pop('NEAR','220,170,255',20,R.x+20,R.y-20)}
+      else if(!R.demo&&d<0.9){R.dodges++;addCombo(R,2);addScore(R,40*R.mult);if(d<0.45)pop('NEAR','214,212,206',20,R.x+20,R.y-20)}
     }
     R.spokes=R.spokes.filter(s=>s.t>b-1);
   }
@@ -145,79 +145,81 @@ function modeAuto(R){
   }
 }
 
-// ---------- drawing ----------
+// ---------- drawing (SIGNAL theme: solid ink = danger, outline = safe, hatching = warning) ----------
 function drawMode(R){
   if(R.gm==='runner')drawRunner(R);else if(R.gm==='orbit')drawOrbit(R);
   if(fx.portal>0.01){
-    const k=1-fx.portal,c=MODE_INFO[R.gm].col;g.globalCompositeOperation='lighter';
-    for(let i=0;i<3;i++){g.strokeStyle=`rgba(${c},${fx.portal*(0.8-i*0.2)})`;g.lineWidth=10-i*3;poly(R.x,R.y,40+k*(VW*0.9)*(1-i*0.2),6,k*3+i)}
-    g.globalCompositeOperation='source-over';
+    const k=1-fx.portal;g.lineWidth=1.5;
+    for(let i=0;i<3;i++){g.strokeStyle=ink(fx.portal*(0.9-i*0.25));const s=40+k*VW*(1-i*0.2);g.strokeRect(R.x-s/2,R.y-s/2,s,s)}
   }
 }
 function drawRunner(R){
-  const r=rails(),b=R.beat,spd=runSpd(),X0=runX(),H=fx.hue,p=R.pulse,fade=1-R.morph;
+  const r=rails(),b=R.beat,spd=runSpd(),X0=runX(),p=R.pulse,fade=1-R.morph;
   g.globalAlpha=fade;
-  g.fillStyle=hsl(H,55,5,0.75);g.fillRect(0,-50,VW,r.top+50);g.fillRect(0,r.bot,VW,viewH-r.bot+50);
-  // beat grid: every beat a line, every bar a brighter one (the lane reads like sheet music)
-  g.globalCompositeOperation='lighter';
+  // outside the lane: hatched walls
+  g.fillStyle=paper(0.85);g.fillRect(0,-50,VW,r.top+50);g.fillRect(0,r.bot,VW,viewH-r.bot+50);
+  g.fillStyle=hatch(0.07,9);g.fillRect(0,-50,VW,r.top+50);g.fillRect(0,r.bot,VW,viewH-r.bot+50);
+  // beat grid like a score: bar lines numbered, beats as hairlines, eighths as ticks
   const first=Math.floor(b-X0/spd),last=Math.ceil(b+(VW-X0)/spd);
-  for(let i=first;i<=last;i++){const x=X0+(i-b)*spd,bar=i%4===0;g.fillStyle=hsl(H,100,70,bar?0.18:0.07);g.fillRect(x-(bar?1.5:0.5),r.top,bar?3:1,r.H)}
-  for(const y of [r.top,r.bot]){
-    g.strokeStyle=hsl(H,100,55,0.25+p*0.2);g.lineWidth=12+p*6;g.beginPath();g.moveTo(0,y);g.lineTo(VW,y);g.stroke();
-    g.strokeStyle=hsl(H,100,92);g.lineWidth=2.5;g.beginPath();g.moveTo(0,y);g.lineTo(VW,y);g.stroke();
-  }
-  // stage decor: spectrum columns outside the lane, scrolling with the world
-  const cw=40,off=((b*spd)%cw+cw)%cw;
-  for(let i=0,x=-off;x<VW;i++,x+=cw){const idx=Math.floor(b*spd/cw)+i,v=freq[2+((idx%40)+40)%40*2]/255,h=8+v*v*90;
-    g.fillStyle=hsl((H+idx*7%60+360)%360,100,60,0.16+v*0.3);g.fillRect(x+4,r.top-h-6,cw-8,h);g.fillRect(x+4,r.bot+6,cw-8,h)}
+  for(let i=first;i<=last;i++){const x=X0+(i-b)*spd,bar=i%4===0;
+    vline(x,r.top,r.bot,bar?0.16:0.06);
+    g.fillStyle=ink(0.35);g.fillRect(x+spd/2,r.top,1,6);g.fillRect(x+spd/2,r.bot-6,1,6);
+    if(bar){g.font=FM(10);g.textAlign='left';g.textBaseline='top';g.fillStyle=ink(0.35);g.fillText(String((Math.floor(i/4)%100+100)%100).padStart(2,'0'),x+4,r.bot+8)}}
+  // rails
+  for(const y of [r.top,r.bot]){g.fillStyle=ink(0.9);g.fillRect(0,y-1,VW,2);g.fillStyle=ink(0.12+p*0.2);g.fillRect(0,y-4,VW,1);g.fillRect(0,y+3,VW,1)}
+  // spectrum as a strip of ticks outside the rails, scrolling with the world
+  const cw=8,off=((b*spd)%cw+cw)%cw;
+  for(let i=0,x=-off;x<VW;i++,x+=cw){const idx=Math.floor(b*spd/cw)+i,v=freq[2+((idx%60)+60)%60]/255,h=3+v*v*60;
+    g.fillStyle=ink(0.1+v*0.35);g.fillRect(x,r.top-10-h,1.5,h);g.fillRect(x,r.bot+22,1.5,h)}
   // judgement line at the ship
-  g.strokeStyle='rgba(255,255,255,0.12)';g.lineWidth=2;g.setLineDash([6,8]);g.beginPath();g.moveTo(X0,r.top);g.lineTo(X0,r.bot);g.stroke();g.setLineDash([]);
-  // spikes grow out of the rail as they approach
+  g.fillStyle=ink(0.25);for(let y=r.top;y<r.bot;y+=8)g.fillRect(X0,y,1,4);
+  // obstacles: solid ink; the one you must flip for next gets a beat marker on the judgement line
+  const next=R.obs.find(o=>!o.done&&o.b>b-0.1);
   for(const o of R.obs){
     const x=X0+(o.b-b)*spd;if(x<-40||x>VW+40)continue;
-    const near=clamp(1-(x-X0)/(VW*0.6),0,1),hgt=18+near*22+p*6,y=o.side<0?r.top:r.bot,dir=o.side<0?1:-1;
-    const col=o.broke?'255,80,110':'255,110,160';
-    g.drawImage(glowSprite(col),x-50,y-50,100,100);
-    g.fillStyle=`rgba(${col},0.9)`;g.beginPath();
-    if(o.type==='pillar'){const ph=(r.H*0.42)*(0.4+0.6*near),y2=y+dir*ph;g.rect(x-10,Math.min(y,y2),20,ph);g.fill();
-      g.fillStyle='rgba(255,230,240,0.9)';g.fillRect(x-10,y2-(dir>0?3:0),20,3);g.drawImage(glowSprite(col),x-40,y2-40,80,80);continue}
-    for(let i=-1;i<=1;i++){const cx=x+i*14,hh=i===0?hgt:hgt*0.7;g.moveTo(cx-7,y);g.lineTo(cx,y+dir*hh);g.lineTo(cx+7,y)}
+    const near=clamp(1-(x-X0)/(VW*0.6),0,1),hgt=16+near*20+p*5,y=o.side<0?r.top:r.bot,dir=o.side<0?1:-1;
+    g.fillStyle=ink(o.broke?0.35:1);g.beginPath();
+    if(o.type==='pillar'){const ph=(r.H*0.42)*(0.4+0.6*near),y2=y+dir*ph,top=Math.min(y,y2);
+      g.rect(x-11,top,22,ph);g.fill();g.fillStyle=paper();g.fillRect(x-7,top+(dir>0?0:4),14,ph-4);g.fillStyle=hatch(0.9,5);g.fillRect(x-7,top+(dir>0?0:4),14,ph-4);g.fillStyle=ink();g.fillRect(x-11,y2-(dir>0?3:0),22,3);continue}
+    for(let i=-1;i<=1;i++){const cx=x+i*13,hh=i===0?hgt:hgt*0.65;g.moveTo(cx-6.5,y);g.lineTo(cx,y+dir*hh);g.lineTo(cx+6.5,y)}
     g.fill();
+    if(o===next){const k=clamp(1-(o.b-b),0,1);g.strokeStyle=ink(0.3+0.6*k);g.lineWidth=1.5;const yy=o.side<0?r.top+18:r.bot-18;g.strokeRect(X0-10+0.5,yy-10+0.5,20,20);
+      g.fillStyle=ink(k);g.fillRect(X0-10,yy-10,20*k,2)}
   }
-  g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  g.globalAlpha=1;
 }
 function drawOrbit(R){
-  const o=orbitGeo(),b=R.beat,p=R.pulse,H=fx.hue,fade=1-R.morph;
-  g.globalAlpha=fade;g.globalCompositeOperation='lighter';
-  // core with a live spectrum crown
-  const cr=26+p*10+fft.bass*14;g.drawImage(softSprite(MODE_INFO.orbit.col),o.cx-cr*4,o.cy-cr*4,cr*8,cr*8);
-  for(let i=0;i<48;i++){const v=freq[2+i*2]/255,a=i/48*TAU+b*0.2,l=cr+6+v*v*60;g.strokeStyle=hsl((H+i*5)%360,100,65,0.35+v*0.5);g.lineWidth=2.5;
-    g.beginPath();g.moveTo(o.cx+Math.cos(a)*(cr+4),o.cy+Math.sin(a)*(cr+4));g.lineTo(o.cx+Math.cos(a)*l,o.cy+Math.sin(a)*l);g.stroke()}
-  g.fillStyle='#fff';g.beginPath();g.arc(o.cx,o.cy,cr*0.45,0,TAU);g.fill();
-  // the orbit itself, with four beat ticks that sweep once per bar
-  g.strokeStyle=hsl(H,100,60,0.25+p*0.25);g.lineWidth=12;g.beginPath();g.arc(o.cx,o.cy,o.r,0,TAU);g.stroke();
-  g.strokeStyle=hsl(H,100,90,0.9);g.lineWidth=2;g.beginPath();g.arc(o.cx,o.cy,o.r,0,TAU);g.stroke();
-  for(let i=0;i<4;i++){const a=i*Math.PI/2+b*Math.PI/2;g.fillStyle=hsl(H,100,85,0.7);g.beginPath();g.arc(o.cx+Math.cos(a)*o.r,o.cy+Math.sin(a)*o.r,4,0,TAU);g.fill()}
-  // ring gap marker: a green arc on the orbit where the next ring's opening will cross
+  const o=orbitGeo(),b=R.beat,p=R.pulse,fade=1-R.morph;
+  g.globalAlpha=fade;
+  // core: ink disc inside a ring of spectrum ticks
+  const cr=22+p*8+fft.bass*12;
+  for(let i=0;i<64;i++){const v=freq[2+i]/255,a=i/64*TAU+b*0.1,l=cr+8+v*v*50;g.strokeStyle=ink(0.2+v*0.6);g.lineWidth=1.25;
+    g.beginPath();g.moveTo(o.cx+Math.cos(a)*(cr+5),o.cy+Math.sin(a)*(cr+5));g.lineTo(o.cx+Math.cos(a)*l,o.cy+Math.sin(a)*l);g.stroke()}
+  g.fillStyle=ink();g.beginPath();g.arc(o.cx,o.cy,cr*0.5,0,TAU);g.fill();
+  g.strokeStyle=ink(0.5);g.lineWidth=1;g.beginPath();g.arc(o.cx,o.cy,cr*0.5+5,0,TAU);g.stroke();
+  // the orbit: double hairline, beat ticks every quarter, a bright tick sweeping once per bar
+  g.strokeStyle=ink(0.85);g.lineWidth=1.5;g.beginPath();g.arc(o.cx,o.cy,o.r,0,TAU);g.stroke();
+  g.strokeStyle=ink(0.12+p*0.25);g.lineWidth=1;g.beginPath();g.arc(o.cx,o.cy,o.r+6,0,TAU);g.stroke();g.beginPath();g.arc(o.cx,o.cy,o.r-6,0,TAU);g.stroke();
+  for(let i=0;i<32;i++){const a=i/32*TAU,l=i%8===0?12:5,c=Math.cos(a),s=Math.sin(a);g.strokeStyle=ink(i%8===0?0.6:0.25);g.beginPath();g.moveTo(o.cx+c*(o.r+8),o.cy+s*(o.r+8));g.lineTo(o.cx+c*(o.r+8+l),o.cy+s*(o.r+8+l));g.stroke()}
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+b*Math.PI/2;g.fillStyle=ink(0.8);g.fillRect(o.cx+Math.cos(a)*o.r-2,o.cy+Math.sin(a)*o.r-2,4,4)}
+  // ring gap marker: an outlined bracket on the orbit where the next ring's opening will cross
   for(const q of R.gaps||[]){
     if(q.t<b-0.3)continue;const k=clamp((b-q.born)/(q.t-q.born),0,1),f=q.t<b?1-(b-q.t)/0.3:1;
-    g.strokeStyle=`rgba(120,230,255,${(0.3+0.5*k)*f})`;g.lineWidth=14;g.beginPath();g.arc(o.cx,o.cy,o.r,q.a-q.w,q.a+q.w);g.stroke();
-    g.strokeStyle=`rgba(235,250,255,${0.95*f})`;g.lineWidth=3;g.beginPath();g.arc(o.cx,o.cy,o.r,q.a-q.w,q.a+q.w);g.stroke();
-    if(q.flip&&k<1){const mx=o.cx+Math.cos(q.a)*(o.r+30),my=o.cy+Math.sin(q.a)*(o.r+30);g.globalCompositeOperation='source-over';centerText('⟲',mx,my,22,`rgba(200,240,255,${0.6+0.4*Math.sin(b*TAU)})`,s=>FU(s,700));g.globalCompositeOperation='lighter'}
+    for(const rr of [o.r-12,o.r+12]){g.strokeStyle=ink((0.4+0.6*k)*f);g.lineWidth=2;g.beginPath();g.arc(o.cx,o.cy,rr,q.a-q.w,q.a+q.w);g.stroke()}
+    for(const e of [q.a-q.w,q.a+q.w]){const c=Math.cos(e),s=Math.sin(e);g.beginPath();g.moveTo(o.cx+c*(o.r-12),o.cy+s*(o.r-12));g.lineTo(o.cx+c*(o.r+12),o.cy+s*(o.r+12));g.stroke()}
+    if(q.flip&&k<1){const mx=o.cx+Math.cos(q.a)*(o.r+36),my=o.cy+Math.sin(q.a)*(o.r+36);centerText('⟲',mx,my,22,ink(0.6+0.4*Math.sin(b*TAU)),s=>FM(s,500))}
   }
-  // spokes: telegraph on the ring, then a radial laser on the beat
+  // spokes: hatched lane + countdown while aiming, then a solid ink laser on the beat
   for(const s of R.spokes){
     const ca=Math.cos(s.a),sa=Math.sin(s.a);
     if(!s.done){
       const k=clamp((b-s.born)/(s.t-s.born),0,1),px=o.cx+ca*o.r,py=o.cy+sa*o.r;
-      g.strokeStyle=`rgba(255,80,130,${0.15+0.5*k})`;g.lineWidth=2+k*4;g.setLineDash([8,10]);
-      g.beginPath();g.moveTo(o.cx+ca*(cr+10),o.cy+sa*(cr+10));g.lineTo(o.cx+ca*(o.r+80),o.cy+sa*(o.r+80));g.stroke();g.setLineDash([]);
-      g.strokeStyle=`rgba(255,255,255,${0.3+0.6*k})`;g.lineWidth=3;g.beginPath();g.arc(px,py,16,-Math.PI/2,-Math.PI/2+TAU*k);g.stroke();
-      g.strokeStyle=`rgba(255,80,130,${0.6*k})`;g.lineWidth=2;g.beginPath();g.arc(o.cx,o.cy,o.r,s.a-0.2,s.a+0.2);g.lineWidth=8;g.stroke();
+      g.save();g.translate(o.cx,o.cy);g.rotate(s.a);g.fillStyle=hatch(0.25+0.5*k,6);g.fillRect(cr+10,-7,o.r+70-cr,14);g.strokeStyle=ink(0.3+0.5*k);g.lineWidth=1;g.strokeRect(cr+10.5,-7.5,o.r+70-cr,15);g.restore();
+      g.strokeStyle=ink(0.4+0.6*k);g.lineWidth=2;g.beginPath();g.arc(px,py,16,-Math.PI/2,-Math.PI/2+TAU*k);g.stroke();
     }else{
       const f=1-(b-s.fire)/0.3;if(f<=0)continue;
-      for(const [w,c] of [[22,`rgba(255,60,110,${0.35*f})`],[8,`rgba(255,120,160,${0.8*f})`],[2.5,`rgba(255,255,255,${f})`]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(o.cx+ca*cr,o.cy+sa*cr);g.lineTo(o.cx+ca*VW,o.cy+sa*VW);g.stroke()}
+      g.save();g.translate(o.cx,o.cy);g.rotate(s.a);g.fillStyle=ink(f);g.fillRect(cr,-5*f-1,VW,10*f+2);g.restore();
     }
   }
-  g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  g.globalAlpha=1;
 }
