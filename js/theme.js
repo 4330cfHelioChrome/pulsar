@@ -72,6 +72,38 @@ function btn(id,x,y,w,h,text,primary,hover){
   else{spacing(LS);const sz=fitFont(text,FL,fs,w-20);g.textAlign='center';g.textBaseline='middle';g.fillStyle=col;g.fillText(text,x+w/2+sz*LS/2,y+h/2+0.5);spacing(0)}
 }
 
+// ---------- line icons (drawn, not font glyphs) ----------
+function icon(name,cx,cy,s,col){
+  g.save();g.translate(cx,cy);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.6;g.lineCap='round';g.lineJoin='round';const r=s/2;
+  g.beginPath();
+  if(name==='settings'){ // gear: 8 teeth around a ring
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;g.save();g.rotate(a);g.fillRect(-r*0.16,-r*0.98,r*0.32,r*0.3);g.restore()}
+    g.arc(0,0,r*0.7,0,TAU);g.moveTo(r*0.28,0);g.arc(0,0,r*0.28,0,TAU);g.stroke()}
+  else if(name==='progress'){ // three rising bars on a baseline
+    const w=r*0.42;[[-r*0.75,0.45],[-w/2,0.75],[r*0.75-w,1.1]].forEach(([x,h])=>g.rect(x,r*0.8-r*h*1.25,w,r*h*1.25));g.stroke();
+    g.beginPath();g.moveTo(-r,r*0.8);g.lineTo(r,r*0.8);g.stroke()}
+  else if(name==='tutorial'){ // question mark in a circle
+    g.arc(0,0,r*0.95,0,TAU);g.stroke();g.beginPath();g.arc(0,-r*0.25,r*0.3,Math.PI*1.05,Math.PI*0.45);g.lineTo(0,r*0.2);g.stroke();
+    g.fillRect(-1,r*0.45,2,2.4)}
+  else if(name==='sound'||name==='mute'){ // speaker, with waves or a cross
+    g.moveTo(-r*0.9,-r*0.3);g.lineTo(-r*0.45,-r*0.3);g.lineTo(0,-r*0.8);g.lineTo(0,r*0.8);g.lineTo(-r*0.45,r*0.3);g.lineTo(-r*0.9,r*0.3);g.closePath();g.stroke();
+    g.beginPath();if(name==='sound'){g.arc(0,0,r*0.45,-0.8,0.8);g.moveTo(Math.cos(-0.8)*r*0.85,Math.sin(-0.8)*r*0.85);g.arc(0,0,r*0.85,-0.8,0.8)}
+    else{g.moveTo(r*0.3,-r*0.35);g.lineTo(r,r*0.35);g.moveTo(r,-r*0.35);g.lineTo(r*0.3,r*0.35)}g.stroke()}
+  else if(name==='share'){ // tray with an arrow leaving it
+    g.moveTo(-r*0.4,-r*0.15);g.lineTo(-r*0.8,-r*0.15);g.lineTo(-r*0.8,r*0.9);g.lineTo(r*0.8,r*0.9);g.lineTo(r*0.8,-r*0.15);g.lineTo(r*0.4,-r*0.15);
+    g.moveTo(0,r*0.4);g.lineTo(0,-r);g.moveTo(-r*0.38,-r*0.62);g.lineTo(0,-r);g.lineTo(r*0.38,-r*0.62);g.stroke()}
+  else if(name==='check'){g.moveTo(-r*0.7,0);g.lineTo(-r*0.15,r*0.55);g.lineTo(r*0.75,-r*0.5);g.stroke()}
+  g.restore();
+}
+// square icon button; the tip label appears under it on hover (and while `tipOn` is set)
+function ibtn(id,x,y,w,h,name,tip,tipOn){
+  buttons.push({id,x,y,w,h});
+  const hv=input.mouse&&input.px!=null&&input.px>=x&&input.px<=x+w&&input.py>=y&&input.py<=y+h;
+  if(hv){g.fillStyle=ink();g.fillRect(x,y,w,h)}else{g.fillStyle=paper(0.6);g.fillRect(x,y,w,h);g.strokeStyle=ink(0.35);g.lineWidth=1;g.strokeRect(x+0.5,y+0.5,w-1,h-1)}
+  icon(name,x+w/2,y+h/2,Math.min(22,h*0.5),hv?paper():ink(0.9));
+  if(tip&&(hv||tipOn))label(tip,x+w/2,y+h+12,8,ink(0.6),'center');
+}
+
 // ---------- textures ----------
 const tex={};
 // 45° hatching used for every warning surface
