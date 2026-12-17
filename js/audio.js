@@ -135,6 +135,15 @@ const I={
     const c=osc('sine',mtof(m),t,d,n),mo=AC.createOscillator(),mg=AC.createGain();mo.frequency.value=mtof(m)*2;
     mg.gain.setValueAtTime(mtof(m)*1.6,t);mg.gain.exponentialRampToValueAtTime(mtof(m)*0.04,t+d);mo.connect(mg);mg.connect(c.frequency);mo.start(t);mo.stop(t+d+0.05)},
   down(t,dur){const s=noise(t,dur,'bandpass',8000,0.22,1.5,music,true);s.fl.frequency.setValueAtTime(8000,t);s.fl.frequency.exponentialRampToValueAtTime(200,t+dur)},
+ // transition cues (see js/trans.js)
+  rewind(t,d){const n=gn(music);env(n,t,0.01,0.14,d);const f=filt('bandpass',1600,1.2,n),o=osc('sawtooth',300,t,d,f);
+    for(let i=0;i<6;i++){const a=t+i*d/6;o.frequency.setValueAtTime(260+i*40,a);o.frequency.exponentialRampToValueAtTime(2600-i*150,a+d/6*0.9)}
+    noise(t,d,'highpass',5000,0.12,0.8,music)},
+  whoosh(t,d){const s=noise(t,d,'bandpass',500,0.3,1.4,music,true);s.n.gain.cancelScheduledValues(t);s.n.gain.setValueAtTime(0.001,t);s.n.gain.linearRampToValueAtTime(0.3,t+d*0.8);s.n.gain.linearRampToValueAtTime(0,t+d);
+    s.fl.frequency.setValueAtTime(400,t);s.fl.frequency.exponentialRampToValueAtTime(7000,t+d);rv(s.n,0.4)},
+  glass(t){rv(noise(t,0.5,'highpass',4000,0.35,0.7,music).n,0.5);for(let i=0;i<5;i++){const n=gn(music);rv(n,0.6);env(n,t+i*0.012,0.002,0.07,0.5);osc('sine',2200+i*913%2900,t+i*0.012,0.55,n)}},
+  blips(t,d){const sc=track.scale;for(let i=0;i<8;i++){const n=gn(music);env(n,t+i*d/8,0.002,0.06,d/10);osc('square',mtof(sc[i%sc.length]+12+(i>3?12:0)),t+i*d/8,d/9,n)}},
+  stut(t,d){for(let i=0;i<8;i++)noise(t+i*d/8,d/12,'bandpass',900+(i%4)*700,0.3,1.5,music)},
   perc(t,v,f=320){const n=gn(music);env(n,t,0.002,0.3*v,0.14);const o=osc('sine',f,t,0.16,n);o.frequency.exponentialRampToValueAtTime(f*0.44,t+0.12)}, // also the fill toms
   sweep(t,dur){const s=noise(t,dur,'bandpass',300,0.3,2,music,true);s.n.gain.cancelScheduledValues(t);s.n.gain.setValueAtTime(0.001,t);s.n.gain.linearRampToValueAtTime(0.28,t+dur);s.n.gain.linearRampToValueAtTime(0,t+dur+0.03);s.fl.frequency.setValueAtTime(300,t);s.fl.frequency.exponentialRampToValueAtTime(9000,t+dur)},
   crash(t){rv(noise(t,1.5,'highpass',2500,0.32,0.7,music).n,0.3)},
@@ -228,6 +237,10 @@ function playStep(step,t,force){
   if(arpOn&&(!(intro||calm||drop)||s%2===0))I.pluck(t,ch[1][T.arpSeq[step%T.arpSeq.length]%4]+(T.arpOct||0),(drop?0.05:0.06)*v,intro?600+bar*500:brk?1800:4200,(step&1?0.4:-0.4));
   if((verse||drop)&&(v=vel(T.stab,st)))I.stab(t,ch[1],v);
   // melodies
+  // signature transition cue on the last beat before a drop / breakdown
+  if(!force&&last&&ib===31&&s===0){const tk=txFor(p+1);
+    if(tk==='rewind')I.rewind(t,SPB);else if(tk==='stutter')I.stut(t,SPB);else if(tk==='shatter')I.glass(t+SPB);else if(tk==='pixel')I.blips(t,SPB);
+    else if(tk)I.whoosh(t+SPB*0.4,SPB*0.6)}
   if(build&&ib>=30)return;
   // drop 2 lifts its second half with an octave layer on the lead, the boss drop has it throughout;
   // from the second loop on, the first drop also gets chops on its second half
