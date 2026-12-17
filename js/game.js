@@ -6,12 +6,13 @@ function newRun(mode,demo){
   return{mode,demo,seed,rng:mulberry(seed),trackId:track.id,beat:-2,x:VW*0.5,y:viewH*0.5,tx:VW*0.5,ty:viewH*0.5,pulse:0,
     hp:100,inv:-99,score:0,disp:0,bump:0,combo:0,mult:1,maxMult:1,phase:0,phaseHit:false,
     ents:[],ems:[],trail:[],cool:-9,ch:3,od:0,odUntil:-1,lastPulseQ:-1,
-    notes:0,converted:0,perfects:0,pulses:0,bestChain:0,chain:0,chainT:0,hits:0,t0:0};
+    notes:0,converted:0,perfects:0,pulses:0,bestChain:0,chain:0,chainT:0,hits:0,t0:0,
+    gm:'drift',obs:[],spokes:[],pend:[],lastSide:1,lastSpike:-9,lastShard:-9,lastSpoke:-9,grav:1,ry:0,ang:0,odir:1,morph:0,mx0:0,my0:0,dodges:0};
 }
 let state='menu',paused=false,run=null,demo=null,overAt=0,rankPlayed=false;
 let selTrack=clamp(store.get('pulsar.track',0)|0,0,TRACKS.length-1);
 const input={keys:{},px:null,py:null,ox:0,oy:0,touch:false,mouse:false,moveId:null};
-const fx={shake:0,flash:0,flashC:'255,255,255',glitch:0,banner:null,hue:0,zoom:0,hurt:0};
+const fx={shake:0,flash:0,flashC:'255,255,255',glitch:0,banner:null,hue:0,zoom:0,hurt:0,portal:0};
 let parts=[],rings=[],pops=[],bolts=[],buttons=[];
 const bestKey=m=>m==='daily'?'pulsar.daily.'+today():'pulsar.best.'+track.id;
 const bestOf=t=>store.get('pulsar.best.'+t.id,0);
@@ -102,7 +103,11 @@ const FORMS={
 };
 function spawnBeat(R,b){
   const p=phaseOf(b),ib=b%PB,r=R.rng;
+  if(b+4>=2&&modeOf(phaseOf(b+4))==='runner')genRunner(R,b+4);
+  if(b+2>=2&&modeOf(phaseOf(b+2))==='orbit')genOrbit(R,b+2);
   if(b<2)return;
+  if(modeOf(p)==='orbit')return spawnOrbitNow(R,b);
+  if(modeOf(p)!=='drift')return;
   if(ib>=28){if(ib===28||ib===30)FORMS.snake(R,b,p);return} // build-up: rewards only
   const sh=Math.min(0.5+p*0.06,0.8);
   if(ib===0&&p>0){FORMS.bloom(R,b,p,sh);FORMS.burst(R,b,p,sh);return}
@@ -151,8 +156,12 @@ function hit(R){
   if(R.hp<=0){R.hp=0;gameOver()}else pop('-HARMONY','255,90,120',26,R.x+20,R.y);
 }
 // auto: pulses fired by overdrive or the demo pilot. tb: exact beat of the key/tap press.
-function doPulse(R,auto,tb){
+function doPulse(R,auto,tb,soft){
   const b=R.beat,od=b<R.odUntil,jb=tb??b;
+  if(soft){
+    if(od||jb<R.cool||R.ch<1)return;
+    const o=Math.abs(jb-Math.round(jb))*SPB;if(o>PULSE[2].w)return;
+  }
   if(!auto){
     if(od)return;                      // overdrive already pulses every beat
     if(jb<R.cool){                     // pressed again too soon: mashing is punished, never rewarded
@@ -181,8 +190,16 @@ function doPulse(R,auto,tb){
 }
 function convert(R,e,delay){if(e.k!==1)return;e.k=2;e.chain=delay;e.mag=1;R.chain++;R.converted++;R.chainT=0.6}
 function onPhase(R,p){
+  const m=modeOf(p),start=p*PB;
+  if(m!==R.gm){
+    // portal: leftover shards turn gold (a reward), old-mode hazards are cleared
+    for(const e of R.ents)if(e.k===1){e.k=2;e.mag=1}
+    R.ems=[];R.obs=R.obs.filter(o=>o.b>=start);R.spokes=R.spokes.filter(s=>s.t>=start);R.pend=R.pend.filter(q=>q.t>=start);
+    enterMode(R,m);fx.portal=1;
+  }
   if(R.demo)return;
-  fx.banner={t:0,a:NAMES[Math.min(p,NAMES.length-1)]+(p>=NAMES.length?' '+(p-NAMES.length+2):''),b:'PHASE '+(p+1)};
+  R.inv=Math.max(R.inv,R.beat+1.5);
+  fx.banner={t:0,a:MODE_INFO[m].name,b:'PHASE '+(p+1)+' · '+NAMES[Math.min(p,NAMES.length-1)]+' · '+MODE_INFO[m].hint};
   fx.flash=0.75;fx.flashC='255,255,255';fx.shake=Math.max(fx.shake,14);fx.zoom=0.07;fx.glitch=Math.max(fx.glitch,0.25);
   ring(VW/2,viewH/2,'255,255,255',60,0.9,10);ring(VW/2,viewH/2,hslRgb(hueOf(p),100,65),40,1.1,14);
   if(!R.phaseHit&&p>1){const bon=1500*(p-1)*R.mult;addScore(R,bon);pop('FLAWLESS +'+fmt(bon),'120,255,200',30,R.x+20,R.y-50)}
@@ -199,6 +216,13 @@ function autoSteer(R){
   fx_+=(VW/2-R.x)*0.15;fy+=(viewH/2-R.y)*0.15;
   R.tx=clamp(R.x+fx_*0.4,30,VW-30);R.ty=clamp(R.y+fy*0.4,30,viewH-30);
 }
+function driftMove(R,dt){
+  R.tx=clamp(R.tx,12,VW-12);R.ty=clamp(R.ty,12,viewH-12);
+  const dx=R.tx-R.x,dy=R.ty-R.y,mx=1100*dt,k=Math.min(1,1-Math.exp(-dt*16));
+  let mvx=dx*k,mvy=dy*k;const ml=Math.hypot(mvx,mvy);
+  if(ml>mx){mvx*=mx/ml;mvy*=mx/ml}
+  R.x+=mvx;R.y+=mvy;
+}
 function step(R,db,dt){
   const b0=R.beat,b=(R.beat+=db),fb=Math.floor(b),p=phaseOf(fb);
   R.pulse=b>=0?Math.exp(-(b-fb)*5):0;
@@ -207,23 +231,23 @@ function step(R,db,dt){
     if(!R.demo&&k<R.odUntil)doPulse(R,true)}
   if(p>R.phase){R.phase=p;onPhase(R,p)}
   // movement
-  if(R.demo)autoSteer(R);
+  const ox0=R.x,oy0=R.y;
+  if(moveMode(R,db)){if(R.demo)modeAuto(R)}
+  else if(R.demo){autoSteer(R);driftMove(R,dt)}
   else{
     const K=input.keys,kx=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0),ky=(K.ArrowDown||K.KeyS?1:0)-(K.ArrowUp||K.KeyW?1:0);
     if(kx||ky){const l=Math.hypot(kx,ky);R.tx=R.x+kx/l*60;R.ty=R.y+ky/l*60}
     else if(input.px!=null){R.tx=input.px+input.ox;R.ty=input.py+input.oy}
+    driftMove(R,dt);
   }
-  R.tx=clamp(R.tx,12,VW-12);R.ty=clamp(R.ty,12,viewH-12);
-  const dx=R.tx-R.x,dy=R.ty-R.y,dl=Math.hypot(dx,dy),mx=1100*dt,k=Math.min(1,1-Math.exp(-dt*16));
-  let mvx=dx*k,mvy=dy*k;const ml=Math.hypot(mvx,mvy);
-  if(ml>mx){mvx*=mx/ml;mvy*=mx/ml}
-  R.x+=mvx;R.y+=mvy;
+  const mvx=R.x-ox0,mvy=R.y-oy0,ml=Math.hypot(mvx,mvy),dl=ml*3;
   if(ml>1.5&&Math.random()<0.7&&parts.length<1000)parts.push({x:R.x-mvx*2+(Math.random()-0.5)*6,y:R.y-mvy*2+(Math.random()-0.5)*6,vx:-mvx/dt*0.15+(Math.random()-0.5)*40,vy:-mvy/dt*0.15+(Math.random()-0.5)*40,l:0,ml:0.35,c:b<R.odUntil?'255,220,120':hslRgb((fx.hue+30)%360,100,70),s:2.5});
-  if(dl>2||!R.trail.length)R.trail.push({x:R.x,y:R.y,t:b});
-  while(R.trail.length&&R.trail[0].t<b-0.6)R.trail.shift();
+  if(dl>2||R.gm==='runner'||!R.trail.length)R.trail.push({x:R.x,y:R.y,t:b});
+  const tl=R.gm==='runner'?1.4:0.6;while(R.trail.length&&R.trail[0].t<b-tl)R.trail.shift();
   R.ems=R.ems.filter(E=>runEmitter(R,E,b));
   // entities
   const inv=b<R.inv,od=b<R.odUntil;
+  updateMode(R,b,db,inv);if(state==='over'&&!R.demo)return;
   for(const e of R.ents){
     e.age+=db;e.rot+=db*(e.k===1?4:2);
     if(e.spin){const c=Math.cos(e.spin*db),s=Math.sin(e.spin*db),vx=e.vx*c-e.vy*s;e.vy=e.vx*s+e.vy*c;e.vx=vx}
@@ -239,7 +263,8 @@ function step(R,db,dt){
       if(!R.demo){addScore(R,v);R.notes++;R.hp=Math.min(100,R.hp+(e.k===2?1:2));addCombo(R,1);if(R.notes%3===0)SFX.pick(R.combo)}
       burst(e.x,e.y,4,e.k===2?'255,215,90':'140,240,255',2.5);
     }
-    if(e.age>1.5&&(e.x<-60||e.x>VW+60||e.y<-60||e.y>viewH+60))e.dead=true;
+    if(e.life&&e.age>e.life)e.dead=true;
+    if(e.age>1.5&&(e.x<-60||e.x>VW+90||e.y<-60||e.y>viewH+60))e.dead=true;
   }
   R.ents=R.ents.filter(e=>!e.dead);
   if(R.chainT>0){R.chainT-=dt;if(R.chainT<=0&&R.chain>=3&&!R.demo){
@@ -267,7 +292,7 @@ function press(pt,evT){
     SFX.ui();return startRun(b.id==='daily'?'daily':'free');
   }
   if(state==='over'){if(performance.now()-overAt<700)return;const b=pt?hitBtn(pt):{id:'retry'};if(!b)return;if(b.id==='menu')return toMenu();if(b.id==='retry'){SFX.ui();return startRun(run.mode)}return}
-  if(state==='play'){if(paused){const b=pt?hitBtn(pt):{id:'resume'};if(b&&b.id==='menu')return toMenu();if(b&&b.id==='resume')setPause(false);return}if(run.beat>-0.5)doPulse(run,false,(clockSec(evT)-run.t0)/SPB)}
+  if(state==='play'){if(paused){const b=pt?hitBtn(pt):{id:'resume'};if(b&&b.id==='menu')return toMenu();if(b&&b.id==='resume')setPause(false);return}if(run.beat>-0.5){const tb=(clockSec(evT)-run.t0)/SPB;if(run.gm!=='drift'){modeAction(run);const spam=tb-(run.lastTap??-9)<0.3;run.lastTap=tb;if(spam){run.cool=Math.max(run.cool,tb+0.5)}else doPulse(run,false,tb,true)}else doPulse(run,false,tb)}}
 }
 function toggleMute(){muted=!muted;store.set('pulsar.mute',muted);if(out)out.gain.value=muted?0:1}
 cv.addEventListener('pointerdown',e=>{
@@ -310,7 +335,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(tr
 let last=performance.now();
 function update(dt){
   fx.shake*=Math.exp(-dt*8);fx.flash=Math.max(0,fx.flash-dt*2.2);fx.glitch=Math.max(0,fx.glitch-dt);
-  fx.zoom*=Math.exp(-dt*6);fx.bgPunch=(fx.bgPunch||0)*Math.exp(-dt*8);fx.hurt=Math.max(0,fx.hurt-dt*1.5);
+  fx.zoom*=Math.exp(-dt*6);fx.portal=Math.max(0,fx.portal-dt*1.4);fx.bgPunch=(fx.bgPunch||0)*Math.exp(-dt*8);fx.hurt=Math.max(0,fx.hurt-dt*1.5);
   if(fx.banner){fx.banner.t+=dt;if(fx.banner.t>2.4)fx.banner=null}
   let R=run;
   const adv=(R,nb)=>{let db=nb-R.beat;if(db<=0)return;if(db>0.5){R.beat=nb-0.5;db=0.5}const n=Math.ceil(db/0.05);for(let i=0;i<n;i++){step(R,db/n,dt/n);if(!R.demo&&state!=='play')break}};
