@@ -32,12 +32,16 @@ function startDemo(){
 function startPreview(){
   initAudio();if(!AC)return startDemo();
   if(AC.state==='suspended')AC.resume();
-  const t=AC.currentTime;music.gain.cancelScheduledValues(t);music.gain.setValueAtTime(0.0001,t);music.gain.linearRampToValueAtTime(0.5,t+0.5);
+  const t=AC.currentTime;musicReset(0.0001);music.gain.linearRampToValueAtTime(0.5,t+0.5);
   mus.preview=true;mus.step=0;mus.t0=t+0.1;mus.next=mus.t0;startDemo();
 }
+let swapTimer=0;
 function chooseTrack(i){
-  selTrack=(i+TRACKS.length)%TRACKS.length;store.set('pulsar.track',selTrack);setTrack(selTrack);
-  fx.hue=hueOf(0);if(mus.preview)startPreview();else startDemo();SFX.ui();
+  selTrack=(i+TRACKS.length)%TRACKS.length;store.set('pulsar.track',selTrack);SFX.ui();
+  clearTimeout(swapTimer);
+  const swap=()=>{if(state!=='menu')return;setTrack(selTrack);fx.hue=hueOf(0);if(mus.preview)startPreview();else startDemo()};
+  // old track winds down like a tape stop, then the new one starts
+  if(AC&&mus.preview){if(!mus.stop)windDown(0.5);swapTimer=setTimeout(swap,480)}else swap();
 }
 function toMenu(){
   state='menu';paused=false;setTrack(selTrack);
@@ -49,7 +53,7 @@ function startRun(mode){
   run=newRun(mode,false);
   const now=AC?AC.currentTime:performance.now()/1000;
   run.t0=now+0.12+2*SPB;
-  if(AC){music.gain.cancelScheduledValues(AC.currentTime);music.gain.setValueAtTime(0.55,AC.currentTime);mus.step=-8;mus.next=run.t0-2*SPB}
+  if(AC){musicReset(0.55);mus.step=-8;mus.next=run.t0-2*SPB}
   run.best=store.get(bestKey(mode),0);
   if(input.px!=null&&input.mouse){run.tx=input.px;run.ty=input.py}
   state='play';paused=false;parts=[];rings=[];pops=[];bolts=[];fx.hue=hueOf(0);
@@ -59,7 +63,7 @@ function gameOver(){
   state='over';overAt=performance.now();rankPlayed=false;
   const R=run;R.rank=RANKS.filter(r=>R.score>=r[1]).pop();
   R.newBest=R.score>R.best;if(R.newBest)store.set(bestKey(R.mode),Math.floor(R.score));
-  if(AC){music.gain.cancelScheduledValues(AC.currentTime);music.gain.setValueAtTime(music.gain.value,AC.currentTime);music.gain.linearRampToValueAtTime(0,AC.currentTime+0.6)}
+  windDown(2.2);
   SFX.over();burst(R.x,R.y,120,'255,80,120',10);ring(R.x,R.y,'255,80,120',30,0.8,10);ring(R.x,R.y,'255,255,255',50,0.6,4);
   fx.shake=30;fx.flash=0.8;fx.flashC='255,60,100';fx.glitch=0.7;fx.zoom=0.08;
 }
