@@ -86,12 +86,12 @@ function drawMenu(){
     subRow(M,by+98,bw*2+12,38);
     const gy=viewH*0.66+40;hline(M,M+bw*2+12,gy-18,0.15);
     legend.forEach((l,i)=>{const y=gy+i*24;label(l[0],M,y,10,ink(0.35));label(l[1],M+36,y,10,ink(0.95));g.font=FM(12,400);g.textAlign='left';g.fillStyle=ink(0.5);g.fillText(l[2],M+120,y)});
-    trackList(VW*0.55,viewH*0.17,VW-M-VW*0.55,Math.min(70,viewH*0.6/TRACKS.length));
+    trackList(VW*0.55,viewH*0.17,VW-M-VW*0.55,Math.min(78,(viewH*0.66-LIST_HEAD)/4));
   }else{
     const ly=viewH*0.11,size=drawLogo(VW/2,ly,116,'center',VW-M*2).size;
     centerText('move freely. pulse on the beat.',VW/2,ly+size*0.95,13,ink(0.7),s=>FM(s,400));
-    const ty=ly+size*1.55,rh=clamp((viewH-ty-330)/TRACKS.length,44,60);trackList(M,ty,VW-M*2,rh);
-    const by=ty+30+rh*TRACKS.length+28,bw=(VW-M*2-12)/2;
+    const ty=ly+size*1.55,rh=clamp((viewH-ty-330-LIST_HEAD)/4,44,62);trackList(M,ty,VW-M*2,rh);
+    const by=ty+LIST_HEAD+12+rh*4+28,bw=(VW-M*2-12)/2;
     btn('play',M,by,bw,58,'PLAY',true);btn('daily',M+bw+12,by,bw,58,'DAILY RUN',false);
     label('BEST '+fmt(bestOf(track)),M,by+76,9,ink(0.4));label('TODAY '+fmt(store.get(bestKey('daily'),0)),M+bw+12,by+76,9,ink(0.4));
     subRow(M,by+96,VW-M*2,40);
@@ -114,15 +114,26 @@ function levelBadge(xr,y){
   hline(x,xr,y+7,0.18);g.fillStyle=ink(0.85);g.fillRect(x,y+6,w*lv.into/lv.need,2);
 }
 // track table: index, name, genre/bpm, best; the selected row is an inverted block
+// pack tabs + the current pack's tracks; the selected row is an inverted block
+const LIST_HEAD=66;
 function trackList(x,y,w,rh){
-  label('SELECT TRACK',x,y,10,ink(0.7));label('← →',x+w,y,10,ink(0.35),'right');
-  const y0=y+18;hline(x,x+w,y0,0.3);
-  TRACKS.forEach((T,i)=>{
-    const ry=y0+i*rh,sel=i===selTrack,hv=input.mouse&&input.px>=x&&input.px<=x+w&&input.py>=ry&&input.py<ry+rh;
+  const cp=packOf(selTrack),P=PACKS[cp];
+  label('SELECT TRACK',x,y,10,ink(0.7));label(P.sub.toUpperCase()+'   ← →',x+w,y,10,ink(0.35),'right');
+  // tabs
+  const ty=y+16,th=36,tw=w/PACKS.length;
+  PACKS.forEach((Q,i)=>{const tx=x+i*tw,on=i===cp,hv=input.mouse&&input.px>=tx&&input.px<=tx+tw&&input.py>=ty&&input.py<ty+th;
+    buttons.push({id:'pack'+i,x:tx,y:ty,w:tw,h:th});
+    if(hv&&!on){g.fillStyle=ink(0.06);g.fillRect(tx,ty,tw,th)}
+    label(pad2(i+1),tx+10,ty+th/2,9,ink(on?0.6:0.3));
+    spacing(LS);const fs=fitFont(Q.name,FL,10,tw-44);g.textAlign='left';g.textBaseline='middle';g.fillStyle=ink(on?1:0.45);g.fillText(Q.name,tx+32,ty+th/2);spacing(0);
+    g.fillStyle=ink(on?1:0.15);g.fillRect(tx+1,ty+th-(on?3:1),tw-2,on?3:1)});
+  const y0=y+LIST_HEAD-12+16;
+  TRACKS.map((T,i)=>[T,i]).filter(([T])=>T.pack===cp).forEach(([T,i],j)=>{
+    const ry=y0+j*rh,sel=i===selTrack,hv=input.mouse&&input.px>=x&&input.px<=x+w&&input.py>=ry&&input.py<ry+rh;
     buttons.push({id:'trk'+i,x,y:ry,w,h:rh});
     if(sel){g.fillStyle=ink();g.fillRect(x,ry+1,w,rh-1)}else if(hv){g.fillStyle=ink(0.07);g.fillRect(x,ry+1,w,rh-1)}
     const c=sel?paper():ink(),c2=sel?paper(0.6):ink(0.45),mid=ry+rh/2;
-    label(pad2(i+1),x+14,mid,10,c2);
+    label(pad2(j+1),x+14,mid,10,c2);
     const nameW=w*0.5;fitFont(T.name,FD,Math.min(24,rh*0.38),nameW-60);g.textAlign='left';g.textBaseline='middle';g.fillStyle=c;g.fillText(T.name,x+52,mid-rh*0.12);
     label(T.genre.toUpperCase()+' · '+T.bpm,x+52,mid+rh*0.24,9,c2);
     const best=bestOf(T);g.font=FM(14,700);g.textAlign='right';g.fillStyle=best?c:c2;g.fillText(best?fmt(best):'—',x+w-14,mid-rh*0.1);
@@ -131,6 +142,7 @@ function trackList(x,y,w,rh){
     hline(x,x+w,ry+rh,0.15);
   });
 }
+const PACK_N=()=>PACKS[packOf(selTrack)].tracks.length;
 
 // ---------- results ----------
 function drawOver(){
@@ -199,7 +211,7 @@ function draw(){
   drawBG(R);
   g.setTransform(S,0,0,S,ox*S,oy*S);
   drawMode(R);drawEnts(R);if(state!=='over')drawPlayer(R);drawFX();
-  postWorld(R);
+  postWorld(R);if(state==='play')txWorld(R);
   g.setTransform(S,0,0,S,0,0);
   drawOverlays(R);
   if(state==='play'||state==='over')drawHUD(R);
