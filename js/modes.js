@@ -4,8 +4,8 @@ const MODES=['drift','runner','orbit'];
 const modeOf=p=>MODES[p%MODES.length];
 const MODE_INFO={
   drift:{name:'DRIFT',hint:'move freely · pulse on the beat',col:'120,220,255'},
-  runner:{name:'RUNNER',hint:'tap to flip gravity · flip on the beat to pulse',col:'255,170,80'},
-  orbit:{name:'ORBIT',hint:'tap to reverse · reverse on the beat to pulse',col:'200,130,255'}
+  runner:{name:'RUNNER',hint:'flip gravity on the beat each spike reaches you',col:'255,170,80'},
+  orbit:{name:'ORBIT',hint:'reverse before the laser fires · ride into the blue gap',col:'200,130,255'}
 };
 // ---------- geometry ----------
 function rails(){const H=Math.min(viewH*0.62,440),cy=viewH/2;return{top:cy-H/2,bot:cy+H/2,cy,H}}
@@ -40,53 +40,58 @@ function moveMode(R,db){
 }
 
 // ---------- generation (driven by the track's kick and snare patterns) ----------
+// RUNNER: obstacles follow rhythm patterns, one bar at a time. Sides alternate, so every obstacle is
+// exactly one gravity flip, and that flip lands on the beat. Bars repeat in A A B A phrases you can learn.
+const RUN_RHY=[
+  [[0,2],[1,3],[0,2,3],[0,1,2],[0,3],[0,1,2,3]],                                   // first RUNNER phase
+  [[0,1,2,3],[0,1.5,3],[0,0.5,2,3],[0,1,2,2.5],[0,1.5,2,3.5],[0,2,2.5,3],[0,1,1.5,3]], // second
+  [[0,0.5,1,2,3],[0,0.75,1.5,2,3],[0,1,1.5,2,2.5,3],[0,0.5,1,1.5,2,3],[0,1.5,3,3.5],[0,0.5,1.5,2,2.5,3.5]] // later
+];
+const runGrace=()=>clamp(0.09/SPB,0.12,0.3); // how late (beats) a flip may land and still clear the obstacle
 function genRunner(R,k){
-  const p=phaseOf(k),ib=k%PB;if(ib<2||ib>=28)return;
-  const T=track,r=R.rng,s0=(k%4)*4;
-  for(let st=s0;st<s0+4;st++){
-    const t=k+(st-s0)/4;
-    const hitK=T.kick[st]==='x'||(p>=3&&T.snare[st]==='x');
-    if(hitK&&t-R.lastSpike>=(p>=4?0.5:0.75)&&t-R.lastShard>=0.5&&r()<Math.min(0.72+p*0.04,0.92)){
-      const side=r()<0.6?-R.lastSide:R.lastSide;R.lastSide=side;R.lastSpike=t;
-      R.obs.push({type:r()<0.3?'pillar':'spike',b:t,side,done:false});
-    }
-    // rail shards ride the same rail as the last spike, so the safe path never contradicts itself
-    if(T.snare[st]==='x'&&t-R.lastSpike>=0.5&&r()<0.3+p*0.05){R.lastShard=t;R.pend.push({t,mode:'runner',k:1,side:R.lastSide,mul:1.5})}
+  if(k%4)return;
+  const p=phaseOf(k),ib=k%PB;if(ib<4||ib>=28)return;
+  const r=R.rng,tier=RUN_RHY[Math.min(2,Math.floor((p-1)/3))],ph=Math.floor(k/16);
+  if(!R.rPh||R.rPh.id!==ph){const A=tier[Math.floor(r()*tier.length)];let B=tier[Math.floor(r()*tier.length)];if(B===A)B=tier[(tier.indexOf(A)+1)%tier.length];R.rPh={id:ph,A,B}}
+  const bar=(k>>2)%4,pat=bar===2?R.rPh.B:R.rPh.A;
+  for(const off of pat){
+    const t=k+off;if(t-R.lastSpike<0.5)continue;
+    // a long gap before it allows a tall pillar; quick runs stay spikes
+    const gap=t-R.lastSpike,side=-R.lastSide;R.lastSide=side;R.lastSpike=t;
+    R.obs.push({type:gap>=1.5&&r()<0.4?'pillar':'spike',b:t,side,done:false});
   }
-  for(let h=0;h<2;h++){
+  // notes ride the rail the player sits on between flips (opposite the last obstacle)
+  for(let h=0;h<8;h++){
     const t=k+h*0.5;if(R.obs.some(o=>Math.abs(o.b-t)<0.3))continue;
-    const next=R.obs.find(o=>o.b>t),side=next?-next.side:R.lastSide;
-    R.pend.push({t,mode:'runner',k:r()<0.07?2:0,side:r()<0.07?-side:side,mul:1});
+    const prev=R.obs.filter(o=>o.b<t).pop(),side=prev?-prev.side:R.lastSide;
+    R.pend.push({t,mode:'runner',k:r()<0.06?2:0,side,mul:1});
   }
 }
+// ORBIT: lasers aim exactly where you will be and fire on fixed beats (reverse before they fire);
+// rings leave the core on a fixed beat, and their gap is marked on the orbit before they arrive.
 function genOrbit(R,k){
-  const p=phaseOf(k),ib=k%PB;if(ib<2||ib>=28)return;
-  const T=track,r=R.rng,s0=(k%4)*4,w=orbW();
-  for(let st=s0;st<s0+4;st++){
-    const t=k+(st-s0)/4;
-    if(T.kick[st]==='x'&&t-R.lastSpoke>=1&&r()<Math.min(0.35+p*0.05,0.7)){
-      const a=R.ang+R.odir*w*(t-R.beat)+(r()-0.5)*0.6;R.lastSpoke=t;
-      R.spokes.push({t,a,born:R.beat,done:false,fire:-9});
-      if(p>=5&&r()<0.35)R.spokes.push({t,a:a+Math.PI,born:R.beat,done:false,fire:-9});
-    }
+  const p=phaseOf(k),ib=k%PB;if(ib<4||ib>=27)return;
+  const r=R.rng,w=orbW(),c=ib%8;
+  // lasers fire on beats 0 and 2 of each 8-beat cycle (only beat 0 in the first ORBIT phase); never near a ring
+  if(c===0||(c===2&&p>=5)){
+    const a=R.ang+R.odir*w*(k-R.beat);
+    R.spokes.push({t:k,a,born:R.beat,done:false,fire:-9});
+    if(p>=8)R.spokes.push({t:k,a:a+Math.PI,born:R.beat,done:false,fire:-9});
   }
-  if(k%2===0){const a0=r()*TAU;for(let i=0;i<5;i++)R.pend.push({t:k-1,mode:'orbit',k:i===2&&r()<0.25?2:0,ang:a0+i*0.13})}
+  if(k%2===0){const a0=R.ang+R.odir*w*(k-1-R.beat)+(r()<0.5?1:-1)*(0.6+r()*0.6);for(let i=0;i<5;i++)R.pend.push({t:k-1,mode:'orbit',k:i===2&&r()<0.25?2:0,ang:a0+i*0.13})}
 }
-// rings fired from the core on the beat; the gap holds notes
+// rings leave the core on beat 4 of each 8-beat cycle and cross the orbit 2 beats later
 function spawnOrbitNow(R,b){
-  const p=phaseOf(b),ib=b%PB;if(ib<2||ib>=27)return;
-  const o=orbitGeo();
-  // gap index placed where the ship can actually get to before the ring crosses the orbit (2 beats)
-  const reach=n=>{const a=R.ang+(R.rng()*2-1)*Math.min(Math.PI,orbW()*2*0.7);return((Math.round(a/TAU*n)%n)+n)%n};
-  if(b%(p>=5?4:8)===2){
-    const n=30,gap=reach(n),vr=o.r/2;
-    for(let i=0;i<n;i++){const a=i/n*TAU,d=Math.min(Math.abs(i-gap),n-Math.abs(i-gap)),k=d<=3?0:1;entRaw(R,o.cx,o.cy,Math.cos(a)*vr,Math.sin(a)*vr,k,4)}
-    ring(o.cx,o.cy,'255,90,130',10,0.4,4);
-  }
-  if(p>=5&&b%4===0){
-    const n=26,gap=reach(n),R0=o.r*2.2,vr=(R0-o.r)/2;
-    for(let i=0;i<n;i++){const a=i/n*TAU,d=Math.min(Math.abs(i-gap),n-Math.abs(i-gap));entRaw(R,o.cx+Math.cos(a)*R0,o.cy+Math.sin(a)*R0,-Math.cos(a)*vr,-Math.sin(a)*vr,d<=3?0:1,3.6)}
-  }
+  const p=phaseOf(b),ib=b%PB;if(ib<4||ib>=27)return;
+  if(ib%8!==4)return;
+  const o=orbitGeo(),n=30,w=orbW();
+  // gap: where you'll be if you keep going, or (later phases, every other ring) where you'll be if you
+  // reverse exactly one beat from now, i.e. right where you are now
+  const flip=p>=5&&(ib>>3)%2===1,ga=flip?R.ang:R.ang+R.odir*w*2,hw=flip?4:3;
+  const gap=((Math.round(ga/TAU*n)%n)+n)%n,vr=o.r/2;
+  for(let i=0;i<n;i++){const a=i/n*TAU,d=Math.min(Math.abs(i-gap),n-Math.abs(i-gap));entRaw(R,o.cx,o.cy,Math.cos(a)*vr,Math.sin(a)*vr,d<=hw?0:1,4)}
+  R.gaps=(R.gaps||[]).filter(q=>q.t>b);R.gaps.push({a:gap/n*TAU,w:(hw+0.5)/n*TAU,t:b+2,born:b,flip});
+  ring(o.cx,o.cy,'255,90,130',10,0.4,4);
 }
 
 // ---------- per-step update: pending spawns, obstacle checks ----------
@@ -110,7 +115,7 @@ function updateMode(R,b,db,inv){
   if(R.gm==='runner'){
     const r=rails();
     for(const o of R.obs){
-      if(o.done||o.b>b)continue;o.done=true;
+      if(o.done||o.b+runGrace()>b)continue;o.done=true;
       // standing on that rail, or flipping toward it, counts (mid-air is not a safe spot)
       const on=(o.side<0?R.y<r.top+48:R.y>r.bot-48)||(R.grav===o.side&&Math.abs(R.y-r.cy)<r.H/2-48)||(o.type==='pillar'&&(o.side<0?R.y<r.top+r.H*0.42+16:R.y>r.bot-r.H*0.42-16));
       if(on){o.broke=true;if(!inv&&!R.demo){hit(R);if(state==='over')return}}
@@ -132,8 +137,8 @@ function updateMode(R,b,db,inv){
 function modeAuto(R){
   if(R.beat<(R.aiCool||-9))return;
   if(R.gm==='runner'){
-    const n=R.obs.find(o=>!o.done&&o.b>R.beat&&o.b<R.beat+0.7);
-    if(n&&R.grav===n.side){modeAction(R);R.aiCool=R.beat+0.25}
+    const n=R.obs.find(o=>!o.done&&o.b>R.beat-0.05&&o.b<R.beat+0.08);
+    if(n&&R.grav===n.side){modeAction(R);R.aiCool=R.beat+0.2}
   }else if(R.gm==='orbit'){
     const n=R.spokes.find(s=>!s.done&&s.t>R.beat&&s.t<R.beat+0.8);
     if(n&&angDiff(R.ang+R.odir*orbW()*(n.t-R.beat),n.a)<0.35){modeAction(R);R.aiCool=R.beat+0.3}
@@ -193,6 +198,13 @@ function drawOrbit(R){
   g.strokeStyle=hsl(H,100,60,0.25+p*0.25);g.lineWidth=12;g.beginPath();g.arc(o.cx,o.cy,o.r,0,TAU);g.stroke();
   g.strokeStyle=hsl(H,100,90,0.9);g.lineWidth=2;g.beginPath();g.arc(o.cx,o.cy,o.r,0,TAU);g.stroke();
   for(let i=0;i<4;i++){const a=i*Math.PI/2+b*Math.PI/2;g.fillStyle=hsl(H,100,85,0.7);g.beginPath();g.arc(o.cx+Math.cos(a)*o.r,o.cy+Math.sin(a)*o.r,4,0,TAU);g.fill()}
+  // ring gap marker: a green arc on the orbit where the next ring's opening will cross
+  for(const q of R.gaps||[]){
+    if(q.t<b-0.3)continue;const k=clamp((b-q.born)/(q.t-q.born),0,1),f=q.t<b?1-(b-q.t)/0.3:1;
+    g.strokeStyle=`rgba(120,230,255,${(0.3+0.5*k)*f})`;g.lineWidth=14;g.beginPath();g.arc(o.cx,o.cy,o.r,q.a-q.w,q.a+q.w);g.stroke();
+    g.strokeStyle=`rgba(235,250,255,${0.95*f})`;g.lineWidth=3;g.beginPath();g.arc(o.cx,o.cy,o.r,q.a-q.w,q.a+q.w);g.stroke();
+    if(q.flip&&k<1){const mx=o.cx+Math.cos(q.a)*(o.r+30),my=o.cy+Math.sin(q.a)*(o.r+30);g.globalCompositeOperation='source-over';centerText('⟲',mx,my,22,`rgba(200,240,255,${0.6+0.4*Math.sin(b*TAU)})`,s=>FU(s,700));g.globalCompositeOperation='lighter'}
+  }
   // spokes: telegraph on the ring, then a radial laser on the beat
   for(const s of R.spokes){
     const ca=Math.cos(s.a),sa=Math.sin(s.a);
