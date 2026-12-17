@@ -1,10 +1,12 @@
 // Pulsar - game modes: DRIFT (free movement), RUNNER (gravity-flip lane), ORBIT (circle, reverse on tap)
 'use strict';
 const MODES=['drift','runner','orbit'];
-const modeOf=p=>MODES[p%MODES.length];
+// every 6th phase (6, 12, ...) is the CORE boss; otherwise DRIFT -> RUNNER -> ORBIT
+const modeOf=p=>p%6===5?'boss':MODES[p%MODES.length];
 const MODE_INFO={
   drift:{name:'DRIFT',hint:'move freely · pulse on the beat',col:INK,no:'01'},
   runner:{name:'RUNNER',hint:'flip gravity on the beat each spike reaches you',col:INK,no:'02'},
+  boss:{name:'CORE',hint:'pulse close to the core to break it',col:INK,no:'!!'},
   orbit:{name:'ORBIT',hint:'reverse before the laser fires · ride into the marked gap',col:INK,no:'03'}
 };
 // ---------- geometry ----------
@@ -23,6 +25,7 @@ function enterMode(R,m){
   if(m==='runner'){R.grav=R.y<viewH/2?-1:1;R.ry=R.y}
   if(m==='orbit'){const o=orbitGeo();R.ang=Math.atan2(R.y-o.cy,R.x-o.cx);R.odir=1}
   if(m==='drift'){R.tx=R.x;R.ty=R.y}
+  if(m==='boss')bossEnter(R);
 }
 function modeAction(R){
   if(R.gm==='runner'){R.grav*=-1;burst(R.x,R.y,8,MODE_INFO.runner.col,3)}
@@ -51,7 +54,7 @@ const runGrace=()=>clamp(0.09/SPB,0.12,0.3); // how late (beats) a flip may land
 function genRunner(R,k){
   if(k%4)return;
   const p=phaseOf(k),ib=k%PB;if(ib<4||ib>=28)return;
-  const r=R.rng,tier=RUN_RHY[Math.min(2,Math.floor((p-1)/3))],ph=Math.floor(k/16);
+  const r=R.rng,tier=RUN_RHY[clamp(Math.floor((p-1)/3)+D().tier,0,2)],ph=Math.floor(k/16);
   if(!R.rPh||R.rPh.id!==ph){const A=tier[Math.floor(r()*tier.length)];let B=tier[Math.floor(r()*tier.length)];if(B===A)B=tier[(tier.indexOf(A)+1)%tier.length];R.rPh={id:ph,A,B}}
   const bar=(k>>2)%4,pat=bar===2?R.rPh.B:R.rPh.A;
   for(const off of pat){
@@ -73,10 +76,11 @@ function genOrbit(R,k){
   const p=phaseOf(k),ib=k%PB;if(ib<4||ib>=27)return;
   const r=R.rng,w=orbW(),c=ib%8;
   // lasers fire on beats 0 and 2 of each 8-beat cycle (only beat 0 in the first ORBIT phase); never near a ring
-  if(c===0||(c===2&&p>=5)){
+  const hard=D().id==='hard',easy=D().id==='easy';
+  if(c===0||(c===2&&(p>=5||hard)&&!easy)){
     const a=R.ang+R.odir*w*(k-R.beat);
     R.spokes.push({t:k,a,born:R.beat,done:false,fire:-9});
-    if(p>=8)R.spokes.push({t:k,a:a+Math.PI,born:R.beat,done:false,fire:-9});
+    if((p>=8||hard&&p>=5)&&!easy)R.spokes.push({t:k,a:a+Math.PI,born:R.beat,done:false,fire:-9});
   }
   if(k%2===0){const a0=R.ang+R.odir*w*(k-1-R.beat)+(r()<0.5?1:-1)*(0.6+r()*0.6);for(let i=0;i<5;i++)R.pend.push({t:k-1,mode:'orbit',k:i===2&&r()<0.25?2:0,ang:a0+i*0.13})}
 }
@@ -112,6 +116,7 @@ function updateMode(R,b,db,inv){
     }
     R.pend=keep;
   }
+  if(R.gm==='boss')bossUpdate(R,b,db,inv);
   if(R.gm==='runner'){
     const r=rails();
     for(const o of R.obs){
@@ -128,7 +133,7 @@ function updateMode(R,b,db,inv){
       if(s.done||s.t>b)continue;s.done=true;s.fire=b;
       const d=angDiff(R.ang,s.a);
       if(d<0.2&&R.morph<0.3){if(!inv&&!R.demo){hit(R);if(state==='over')return}}
-      else if(!R.demo&&d<0.9){R.dodges++;addCombo(R,2);addScore(R,40*R.mult);if(d<0.45)pop('NEAR','214,212,206',20,R.x+20,R.y-20)}
+      else if(!R.demo&&(R.spokeOk=(R.spokeOk||0)+1)&&d<0.9){R.dodges++;addCombo(R,2);addScore(R,40*R.mult);if(d<0.45)pop('NEAR','214,212,206',20,R.x+20,R.y-20)}
     }
     R.spokes=R.spokes.filter(s=>s.t>b-1);
   }
@@ -147,7 +152,7 @@ function modeAuto(R){
 
 // ---------- drawing (SIGNAL theme: solid ink = danger, outline = safe, hatching = warning) ----------
 function drawMode(R){
-  if(R.gm==='runner')drawRunner(R);else if(R.gm==='orbit')drawOrbit(R);
+  if(R.gm==='runner')drawRunner(R);else if(R.gm==='orbit')drawOrbit(R);else if(R.gm==='boss')drawBoss(R);
   if(fx.portal>0.01){
     const k=1-fx.portal;g.lineWidth=1.5;
     for(let i=0;i<3;i++){g.strokeStyle=ink(fx.portal*(0.9-i*0.25));const s=40+k*VW*(1-i*0.2);g.strokeRect(R.x-s/2,R.y-s/2,s,s)}
