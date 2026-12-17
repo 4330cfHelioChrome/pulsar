@@ -225,8 +225,10 @@ function onPhase(R,p){
   if(R.demo)return;
   R.inv=Math.max(R.inv,R.beat+1.5);
   if(m!==prev||m==='boss')fx.banner={t:0,a:MODE_INFO[m].name,b:'',compact:true};
-  {const D=Math.hypot(VW,viewH);ripple(R.x,R.y,D,0.8,120);ripple(R.x,R.y,D,0.9,18,0.12);ripple(VW/2,viewH/2,D*0.6,0.7,8,0.25)}
-  fx.flash=0.75;fx.flashC='236,234,228';fx.shake=Math.max(fx.shake,14);fx.zoom=0.07;fx.glitch=Math.max(fx.glitch,0.25);
+  // a track's signature transition replaces the generic ripples on its boundaries
+  const sig=R.trans&&R.trans.at===start&&cfg.fx>=1;
+  if(!sig){const D=Math.hypot(VW,viewH);ripple(R.x,R.y,D,0.8,120);ripple(R.x,R.y,D,0.9,18,0.12);ripple(VW/2,viewH/2,D*0.6,0.7,8,0.25)}
+  fx.flash=sig?0.3:0.75;fx.flashC='236,234,228';fx.shake=Math.max(fx.shake,14);fx.zoom=0.07;fx.glitch=Math.max(fx.glitch,0.25);
   ring(VW/2,viewH/2,'236,234,228',60,0.9,10);ring(VW/2,viewH/2,hslRgb(hueOf(p),100,65),40,1.1,14);
   if(!R.phaseHit&&p>1){const bon=1500*(p-1)*R.mult;addScore(R,bon);pop('FLAWLESS +'+fmt(bon),'219,217,211',30,R.x+20,R.y-50)}
   if(R.hp<100){R.hp=Math.min(100,R.hp+30);pop('+HARMONY','219,217,211',24,R.x+20,R.y+40)}
@@ -252,7 +254,7 @@ function driftMove(R,dt){
 function step(R,db,dt){
   const b0=R.beat,b=(R.beat+=db),fb=Math.floor(b),p=phaseOf(fb);
   R.pulse=b>=0?Math.exp(-(b-fb)*5):0;
-  for(let k=Math.floor(b0)+1;k<=fb;k++){if(R.tut)tutBeat(R,k);else spawnBeat(R,k);
+  for(let k=Math.floor(b0)+1;k<=fb;k++){if(R.tut)tutBeat(R,k);else spawnBeat(R,k);txArm(R,k);
     if(R.demo&&k%2===0)doPulse(R,true);
     if(!R.demo&&k<R.odUntil)doPulse(R,true)}
   if(p>R.phase){R.phase=p;if(!R.tut)onPhase(R,p)}
@@ -320,6 +322,7 @@ function press(pt,evT){
     if(b.id==='prev')return chooseTrack(selTrack-1);
     if(b.id==='next')return chooseTrack(selTrack+1);
     if(b.id.startsWith('trk'))return chooseTrack(+b.id.slice(3));
+    if(b.id.startsWith('pack')){const q=+b.id.slice(4);if(q!==packOf(selTrack))chooseTrack(TRACKS.findIndex(T=>T.pack===q));return}
     SFX.ui();return playPressed(b.id==='daily'?'daily':'free');
   }
   if(state==='over'){if(performance.now()-overAt<700)return;const b=pt?hitBtn(pt):{id:'retry'};if(!b)return;if(b.id==='menu')return toMenu();if(b.id==='retry'){SFX.ui();return startRun(run.mode)}if(b.id==='share'){SFX.ui();shareRun(run).then(m=>{run.shareMsg=m;run.shareAt=performance.now()})}return}
@@ -346,6 +349,7 @@ addEventListener('keydown',e=>{
   if(state==='menu'){
     if(e.code==='ArrowLeft'||e.code==='KeyA'){e.preventDefault();initAudio();return chooseTrack(selTrack-1)}
     if(e.code==='ArrowRight'){e.preventDefault();initAudio();return chooseTrack(selTrack+1)}
+    if(e.code==='ArrowUp'||e.code==='ArrowDown'){e.preventDefault();initAudio();const q=(packOf(selTrack)+(e.code==='ArrowDown'?1:PACKS.length-1))%PACKS.length;return chooseTrack(TRACKS.findIndex(T=>T.pack===q))}
     if(e.code==='KeyD'){initAudio();SFX.ui();return playPressed('daily')}
   }
   if(MOVE.includes(e.code)){input.keys[e.code]=true;e.preventDefault();return}
