@@ -5,7 +5,7 @@ function newRun(mode,demo){
   const seed=mode==='daily'?(today()*2654435761)>>>0:(Math.random()*1e9)|0;
   return{mode,demo,seed,rng:mulberry(seed),trackId:track.id,beat:-2,x:VW*0.5,y:viewH*0.5,tx:VW*0.5,ty:viewH*0.5,pulse:0,
     hp:100,inv:-99,score:0,disp:0,bump:0,combo:0,mult:1,maxMult:1,phase:0,phaseHit:false,
-    ents:[],ems:[],trail:[],cool:-9,ch:3,od:0,odUntil:-1,lastPulseQ:-1,
+    ents:[],ems:[],trail:[],cool:-9,ch:3,od:0,odUntil:-99,lastPulseQ:-1,
     notes:0,converted:0,perfects:0,pulses:0,bestChain:0,chain:0,chainT:0,hits:0,t0:0,
     gm:'drift',obs:[],spokes:[],pend:[],lastSide:1,lastSpike:-9,lastShard:-9,lastSpoke:-9,grav:1,ry:0,ang:0,odir:1,morph:0,mx0:0,my0:0,dodges:0};
 }
@@ -37,14 +37,14 @@ function startPreview(){
 }
 let swapTimer=0;
 function chooseTrack(i){
-  selTrack=(i+TRACKS.length)%TRACKS.length;store.set('pulsar.track',selTrack);SFX.ui();
+  selTrack=(i+TRACKS.length)%TRACKS.length;store.set('pulsar.track',selTrack);SFX.ui();if(state==='menu')wipe('slice',0.5);
   clearTimeout(swapTimer);
   const swap=()=>{if(state!=='menu')return;setTrack(selTrack);fx.hue=hueOf(0);if(mus.preview)startPreview();else startDemo()};
   // old track winds down like a tape stop, then the new one starts
   if(AC&&mus.preview){if(!mus.stop)windDown(0.5);swapTimer=setTimeout(swap,480)}else swap();
 }
 function toMenu(){
-  state='menu';paused=false;setTrack(selTrack);
+  state='menu';paused=false;post.ripples=[];wipe('iris',0.65);setTrack(selTrack);
   if(AC){if(AC.state==='suspended')AC.resume();startPreview()}else startDemo();
 }
 function startRun(mode){
@@ -56,7 +56,7 @@ function startRun(mode){
   if(AC){musicReset(0.55);mus.step=-8;mus.next=run.t0-2*SPB}
   run.best=store.get(bestKey(mode),0);
   if(input.px!=null&&input.mouse){run.tx=input.px;run.ty=input.py}
-  state='play';paused=false;parts=[];rings=[];pops=[];bolts=[];fx.hue=hueOf(0);
+  state='play';paused=false;parts=[];rings=[];pops=[];bolts=[];post.ripples=[];wipe('blinds',0.6);fx.hue=hueOf(0);
   fx.banner={t:0,a:track.name.toUpperCase(),b:track.genre+'  ·  '+track.bpm+' BPM  ·  move & tap on the beat'};
 }
 function gameOver(){
@@ -65,6 +65,7 @@ function gameOver(){
   R.newBest=R.score>R.best;if(R.newBest)store.set(bestKey(R.mode),Math.floor(R.score));
   windDown(2.2);
   SFX.over();burst(R.x,R.y,120,'192,191,186',10);ring(R.x,R.y,'192,191,186',30,0.8,10);ring(R.x,R.y,'236,234,228',50,0.6,4);
+  wipe('shutter',0.75);ripple(R.x,R.y,Math.hypot(VW,viewH),0.9,90);
   fx.shake=30;fx.flash=0.8;fx.flashC='187,185,181';fx.glitch=0.7;fx.zoom=0.08;
 }
 function setPause(v){
@@ -154,6 +155,7 @@ function addCombo(R,n){
 function hit(R){
   if(R.demo)return;
   R.hp-=22;R.hits++;R.phaseHit=true;R.combo=0;R.mult=1;R.inv=R.beat+1.5;
+  if(!R.demo)ripple(R.x,R.y,180,0.32,36);
   fx.shake=20;fx.flash=0.5;fx.flashC='182,180,176';fx.glitch=0.4;fx.hurt=1;
   burst(R.x,R.y,40,'188,186,181',7);SFX.hit();
   for(const e of R.ents)if(e.k===1&&Math.hypot(e.x-R.x,e.y-R.y)<120){e.dead=true;burst(e.x,e.y,4,'192,190,185',3)}
@@ -185,6 +187,7 @@ function doPulse(R,auto,tb,soft){
    else if(q===1){ring(R.x,R.y,P.c,vr,0.45,6);ring(R.x,R.y,P.c,vr,0.3,0,true)}
    else if(q===2)ring(R.x,R.y,P.c,vr,0.45,3,false,[10,8]);
    else ring(R.x,R.y,P.c,vr,0.3,2,false,[2,7])}
+  if(q===0&&!R.demo)ripple(R.x,R.y,P.r*1.1,0.38,18);
   if(q===0&&!auto){R.perfects++;addCombo(R,5);R.od=Math.min(1,R.od+0.12)}
   if(q===0){fx.bgPunch=1;fx.flash=Math.max(fx.flash,0.12);fx.flashC='228,226,221'}
   else if(q===1){addCombo(R,2);R.od=Math.min(1,R.od+0.05)}
@@ -195,7 +198,7 @@ function doPulse(R,auto,tb,soft){
     const d=Math.hypot(e.x-R.x,e.y-R.y);if(d>P.r)continue;
     if(e.k===1){convert(R,e,d/P.r*0.12);bolt(R,e)}else e.mag=1;
   }
-  if(R.od>=1&&!od&&!auto){R.od=0;R.odUntil=b+8;if(!R.demo){fx.banner={t:0,a:'OVERDRIVE',b:'auto-pulse every beat · double score'};SFX.od();fx.flash=0.7;fx.flashC='236,234,228';fx.zoom=0.06}}
+  if(R.od>=1&&!od&&!auto){R.od=0;R.odUntil=b+8;if(!R.demo){ripple(R.x,R.y,Math.hypot(VW,viewH),0.7,160);fx.banner={t:0,a:'OVERDRIVE',b:'auto-pulse every beat · double score'};SFX.od();fx.flash=0.7;fx.flashC='236,234,228';fx.zoom=0.06}}
 }
 function convert(R,e,delay){if(e.k!==1)return;e.k=2;e.chain=delay;e.mag=1;R.chain++;R.converted++;R.chainT=0.6}
 function onPhase(R,p){
@@ -209,6 +212,7 @@ function onPhase(R,p){
   if(R.demo)return;
   R.inv=Math.max(R.inv,R.beat+1.5);
   fx.banner={t:0,a:MODE_INFO[m].name,b:'PHASE '+(p+1)+' · '+NAMES[Math.min(p,NAMES.length-1)]+' · '+MODE_INFO[m].hint};
+  {const D=Math.hypot(VW,viewH);ripple(R.x,R.y,D,0.8,120);ripple(R.x,R.y,D,0.9,18,0.12);ripple(VW/2,viewH/2,D*0.6,0.7,8,0.25)}
   fx.flash=0.75;fx.flashC='236,234,228';fx.shake=Math.max(fx.shake,14);fx.zoom=0.07;fx.glitch=Math.max(fx.glitch,0.25);
   ring(VW/2,viewH/2,'236,234,228',60,0.9,10);ring(VW/2,viewH/2,hslRgb(hueOf(p),100,65),40,1.1,14);
   if(!R.phaseHit&&p>1){const bon=1500*(p-1)*R.mult;addScore(R,bon);pop('FLAWLESS +'+fmt(bon),'219,217,211',30,R.x+20,R.y-50)}
@@ -279,7 +283,7 @@ function step(R,db,dt){
   if(R.chainT>0){R.chainT-=dt;if(R.chainT<=0&&R.chain>=3&&!R.demo){
     const bon=R.chain*Math.min(R.chain,15)*5*R.mult;addScore(R,bon);R.bestChain=Math.max(R.bestChain,R.chain);addCombo(R,Math.min(20,R.chain));
     pop('CHAIN x'+R.chain+'  +'+fmt(bon),'220,218,213',R.chain>=15?38:28,R.x+24,R.y+30);
-    if(R.chain>=12){fx.shake=Math.max(fx.shake,10);fx.zoom=Math.max(fx.zoom,0.03);ring(R.x,R.y,'220,218,213',40,0.7,8)}}}
+    if(R.chain>=12){ripple(R.x,R.y,320,0.5,40);fx.shake=Math.max(fx.shake,10);fx.zoom=Math.max(fx.zoom,0.03);ring(R.x,R.y,'220,218,213',40,0.7,8)}}}
   R.ch=Math.min(3,R.ch+db*0.5);
   if(!R.demo&&b>0)R.score+=2*R.mult*db;
 }
@@ -343,7 +347,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(tr
 // ---------- update ----------
 let last=performance.now();
 function update(dt){
-  fx.shake*=Math.exp(-dt*8);fx.flash=Math.max(0,fx.flash-dt*2.2);fx.glitch=Math.max(0,fx.glitch-dt);
+  updatePost(dt);postQuality(dt);fx.shake*=Math.exp(-dt*8);fx.flash=Math.max(0,fx.flash-dt*2.2);fx.glitch=Math.max(0,fx.glitch-dt);
   fx.zoom*=Math.exp(-dt*6);fx.portal=Math.max(0,fx.portal-dt*1.4);fx.bgPunch=(fx.bgPunch||0)*Math.exp(-dt*8);fx.hurt=Math.max(0,fx.hurt-dt*1.5);
   if(fx.banner){fx.banner.t+=dt;if(fx.banner.t>2.4)fx.banner=null}
   let R=run;
