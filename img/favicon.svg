@@ -1,14 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#2a1250"/><stop offset="1" stop-color="#07040f"/></radialGradient>
-    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ee8ff"/><stop offset="1" stop-color="#ff4fb0"/></linearGradient>
-    <radialGradient id="core"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#bff6ff"/><stop offset="1" stop-color="#3ee8ff" stop-opacity="0"/></radialGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
-  <g stroke="url(#ring)" stroke-linecap="round" stroke-width="3">
-    <path d="M32 7v6M32 51v6M7 32h6M51 32h6M14.3 14.3l4.2 4.2M45.5 45.5l4.2 4.2M14.3 49.7l4.2-4.2M45.5 18.5l4.2-4.2"/>
+  <rect width="64" height="64" fill="#090909"/>
+  <g fill="none" stroke="#eceae4">
+    <circle cx="32" cy="32" r="19" stroke-width="1.5" stroke-opacity=".55"/>
+    <rect x="21" y="21" width="22" height="22" transform="rotate(45 32 32)" stroke-width="3.5"/>
+    <path d="M32 4v8M32 52v8M4 32h8M52 32h8" stroke-width="2"/>
   </g>
-  <circle cx="32" cy="32" r="14" fill="none" stroke="url(#ring)" stroke-width="4"/>
-  <circle cx="32" cy="32" r="11" fill="url(#core)"/>
-  <circle cx="32" cy="32" r="4.5" fill="#fff"/>
+  <rect x="27" y="27" width="10" height="10" fill="#eceae4"/>
 </svg>
