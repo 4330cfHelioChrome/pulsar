@@ -8,13 +8,15 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 | Mode | Phase | Control | Hazards |
 |---|---|---|---|
 | DRIFT | 1, 4, 7… | move freely, tap to pulse | beat-synced bursts, spirals, rains, comets |
-| RUNNER | 2, 5, 8… | tap to flip gravity between two rails | spikes and tall pillars placed on the track's kick (and snare later), fast shards riding the rails |
-| ORBIT | 3, 6, 9… | ship circles the core, tap to reverse | radial laser spokes on the kick (telegraphed on the ring), shard rings with a note-filled gap |
+| RUNNER | 2, 5, 8… | tap to flip gravity between two rails | spikes and tall pillars on rhythm patterns: rails alternate, so every obstacle is one flip on its beat |
+| ORBIT | 3, 6, 9… | ship circles the core, tap to reverse | laser spokes on fixed beats aimed where you will be, shard rings whose gap is marked on the orbit |
 
 - RUNNER and ORBIT are one-tap modes: every tap always performs the move; a tap that is also on the beat (GOOD or better) fires a pulse too. Rapid tapping still moves the ship but never pulses.
 - The RUNNER lane is a scrolling beat grid (bar lines brighter), so obstacles read like notes on a score; spectrum columns grow out of the rails.
 - In RUNNER, flipping *toward* a spike's rail counts as being on it, so you can't hide mid-air by mashing.
-- ORBIT ring gaps always spawn within reach of the ship before the ring arrives.
+- RUNNER rhythm: each bar uses a rhythm pattern (quarter, eighth and dotted notes; harder sets in later RUNNER phases), arranged in A A B A phrases so the 4-bar rhythm can be learned. Obstacles alternate rails, so the rule is simple: flip on the beat each obstacle reaches you. A flip up to ~90 ms late still clears it. Notes sit on the rail you are on between flips.
+- ORBIT is predictable: lasers fire only on beats 0 and 2 of each 8-beat cycle (only 0 in the first ORBIT phase), aimed exactly where you will be, with a 2-beat telegraph. Reverse before they fire. Rings leave the core on beat 4 and cross the orbit on beat 6, and a blue arc on the orbit marks where the gap will pass. Normal rings: keep going. From phase 6, every other ring shows a ⟲ mark: reverse on the next beat and you end up back in the gap. The inward rings and random laser offsets were removed.
+- Bot check (100 s): a bot that follows these rules takes 0 hits in RUNNER and ORBIT (Neon Drive and Hyperdrive 172 BPM, up to phase 9). Idle and mash bots die in RUNNER.
 - At each portal, leftover shards turn into gold notes that fly to you.
 - Bot check (100 s): idle and mashing die in phase 2; a bot that reacts to hazards on the beat survives all 6 phases.
 
@@ -50,6 +52,9 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 Measured with bots over 80 s: doing nothing ~4k, mashing ~4k, random tapping ~60k, on-beat tapping ~300k+.
 - Ranks: D / C 8k / B 30k / A 80k / S 180k / SS 350k.
 
+## Favicon
+- `img/favicon.svg` (neon pulsar ring), `img/favicon-32.png` and `img/apple-touch-icon.png` (180 px, rendered from the SVG). The Pages workflow copies `img/`.
+
 ## Visuals
 - Live audio spectrum (WebAudio AnalyserNode) drives the edge equalizer bars, the logo ring, the camera zoom and the nebula brightness.
 - 3D starfield that warps in Overdrive, drifting nebula clouds, tunnel rings, vignette and scanlines.
@@ -73,7 +78,8 @@ Measured with bots over 80 s: doing nothing ~4k, mashing ~4k, random tapping ~60
 Menu: ← / → change track, Space play, D daily run. In game: M mute · P / Esc pause · R restart · Esc on pause/results returns to the menu.
 
 ## Files
-- `index.html` - page shell; loads the CSS and scripts in order.
+- `index.html` - page shell; loads the CSS and scripts in order, favicons.
+- `img/` - favicon (SVG, 32 px PNG, 180 px apple-touch icon).
 - `css/style.css` - full-screen canvas styling.
 - `js/core.js` - canvas sizing, utilities, constants (phases, ranks, timing windows).
 - `js/tracks.js` - the 5 music tracks as data (patterns, chords, palettes) and track switching.
