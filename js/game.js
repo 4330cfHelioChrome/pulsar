@@ -12,7 +12,7 @@ function newRun(mode,demo){
 let state='menu',paused=false,run=null,demo=null,overAt=0,rankPlayed=false;
 let selTrack=clamp(store.get('pulsar.track',0)|0,0,TRACKS.length-1);
 const input={keys:{},px:null,py:null,ox:0,oy:0,touch:false,mouse:false,moveId:null};
-const fx={shake:0,flash:0,flashC:'255,255,255',glitch:0,banner:null,hue:0,zoom:0,hurt:0,portal:0};
+const fx={shake:0,flash:0,flashC:'236,234,228',glitch:0,banner:null,hue:0,zoom:0,hurt:0,portal:0};
 let parts=[],rings=[],pops=[],bolts=[],buttons=[];
 const bestKey=m=>m==='daily'?'pulsar.daily.'+today():'pulsar.best.'+track.id;
 const bestOf=t=>store.get('pulsar.best.'+t.id,0);
@@ -64,8 +64,8 @@ function gameOver(){
   const R=run;R.rank=RANKS.filter(r=>R.score>=r[1]).pop();
   R.newBest=R.score>R.best;if(R.newBest)store.set(bestKey(R.mode),Math.floor(R.score));
   windDown(2.2);
-  SFX.over();burst(R.x,R.y,120,'255,80,120',10);ring(R.x,R.y,'255,80,120',30,0.8,10);ring(R.x,R.y,'255,255,255',50,0.6,4);
-  fx.shake=30;fx.flash=0.8;fx.flashC='255,60,100';fx.glitch=0.7;fx.zoom=0.08;
+  SFX.over();burst(R.x,R.y,120,'192,191,186',10);ring(R.x,R.y,'192,191,186',30,0.8,10);ring(R.x,R.y,'236,234,228',50,0.6,4);
+  fx.shake=30;fx.flash=0.8;fx.flashC='187,185,181';fx.glitch=0.7;fx.zoom=0.08;
 }
 function setPause(v){
   if(state!=='play'||paused===v)return;
@@ -127,8 +127,8 @@ function spawnBeat(R,b){
 function runEmitter(R,E,b){
   if(b<E.at)return true;
   const kind=i=>(E.every?(i%E.every===0?0:1):(R.rng()<E.sh?1:0));
-  if(E.type==='burst'){for(let i=0;i<E.n;i++)ent(R,E.x,E.y,E.off+i/E.n*TAU,E.sp,kind(i));ring(E.x,E.y,'255,90,130',8,0.4,3);return false}
-  if(E.type==='bloom'){for(let i=0;i<E.n;i++){ent(R,E.x,E.y,i/E.n*TAU,E.sp,kind(i),0.6);ent(R,E.x,E.y,(i+0.5)/E.n*TAU,E.sp*0.8,kind(i+1),-0.6)}ring(E.x,E.y,'255,90,130',8,0.4,3);return false}
+  if(E.type==='burst'){for(let i=0;i<E.n;i++)ent(R,E.x,E.y,E.off+i/E.n*TAU,E.sp,kind(i));ring(E.x,E.y,'195,193,188',8,0.4,3);return false}
+  if(E.type==='bloom'){for(let i=0;i<E.n;i++){ent(R,E.x,E.y,i/E.n*TAU,E.sp,kind(i),0.6);ent(R,E.x,E.y,(i+0.5)/E.n*TAU,E.sp*0.8,kind(i+1),-0.6)}ring(E.x,E.y,'195,193,188',8,0.4,3);return false}
   if(E.type==='rain'){
     const e=E.edge,n=Math.round(e.len/46),gap=(R.rng()*(n-4)|0)+2;
     for(let i=0;i<n;i++){const t=(i+0.5)/n*e.len,inGap=Math.abs(i-gap)<=1;ent(R,e.ax==='y'?e.x:t,e.ax==='y'?t:e.y,e.a,E.sp,inGap?0:(R.rng()<E.sh?1:0))}
@@ -147,17 +147,17 @@ function addScore(R,v){R.score+=v;R.bump=Math.min(1,R.bump+0.25+v/2000)}
 function addCombo(R,n){
   R.combo+=n;const m=1+Math.min(7,Math.floor(R.combo/40));
   if(m>R.mult){R.mult=m;R.maxMult=Math.max(R.maxMult,m);
-    if(!R.demo){pop('x'+m+'!','255,230,90',42,R.x+20,R.y-30);SFX.up(m);fx.flash=Math.max(fx.flash,0.2);fx.flashC='255,230,120';
+    if(!R.demo){pop('x'+m+'!','224,222,216',42,R.x+20,R.y-30);SFX.up(m);fx.flash=Math.max(fx.flash,0.2);fx.flashC='225,223,217';
       if(m===8)fx.banner={t:0,a:'x8 MAX',b:'full multiplier · don\'t get hit',small:true}}
-    ring(R.x,R.y,'255,230,120',16)}
+    ring(R.x,R.y,'225,223,217',16)}
 }
 function hit(R){
   if(R.demo)return;
   R.hp-=22;R.hits++;R.phaseHit=true;R.combo=0;R.mult=1;R.inv=R.beat+1.5;
-  fx.shake=20;fx.flash=0.5;fx.flashC='255,40,80';fx.glitch=0.4;fx.hurt=1;
-  burst(R.x,R.y,40,'255,60,110',7);SFX.hit();
-  for(const e of R.ents)if(e.k===1&&Math.hypot(e.x-R.x,e.y-R.y)<120){e.dead=true;burst(e.x,e.y,4,'255,80,110',3)}
-  if(R.hp<=0){R.hp=0;gameOver()}else pop('-HARMONY','255,90,120',26,R.x+20,R.y);
+  fx.shake=20;fx.flash=0.5;fx.flashC='182,180,176';fx.glitch=0.4;fx.hurt=1;
+  burst(R.x,R.y,40,'188,186,181',7);SFX.hit();
+  for(const e of R.ents)if(e.k===1&&Math.hypot(e.x-R.x,e.y-R.y)<120){e.dead=true;burst(e.x,e.y,4,'192,190,185',3)}
+  if(R.hp<=0){R.hp=0;gameOver()}else pop('-HARMONY','194,193,188',26,R.x+20,R.y);
 }
 // auto: pulses fired by overdrive or the demo pilot. tb: exact beat of the key/tap press.
 function doPulse(R,auto,tb,soft){
@@ -170,10 +170,10 @@ function doPulse(R,auto,tb,soft){
     if(od)return;                      // overdrive already pulses every beat
     if(jb<R.cool){                     // pressed again too soon: mashing is punished, never rewarded
       R.cool=Math.max(R.cool,jb+0.5);R.od=Math.max(0,R.od-0.05);
-      if(jb>=(R.spamMsg||-9)){R.spamMsg=jb+1;SFX.empty();pop('TOO FAST','255,140,170',20,R.x+24,R.y-26)}
+      if(jb>=(R.spamMsg||-9)){R.spamMsg=jb+1;SFX.empty();pop('TOO FAST','207,206,200',20,R.x+24,R.y-26)}
       return;
     }
-    if(R.ch<1){SFX.empty();pop('EMPTY','200,200,220',20,R.x+24,R.y-26);R.cool=jb+0.25;return}
+    if(R.ch<1){SFX.empty();pop('EMPTY','197,195,190',20,R.x+24,R.y-26);R.cool=jb+0.25;return}
     R.ch-=1;
   }
   const off=Math.abs(jb-Math.round(jb))*SPB;
@@ -181,7 +181,7 @@ function doPulse(R,auto,tb,soft){
   const P=PULSE[q];R.cool=jb+(q===3?0.75:0.4);if(!auto){R.pulses++;R.lastPulseQ=q}
   ring(R.x,R.y,P.c,P.r/0.45/30*1.15,0.45,q===0?10:6);ring(R.x,R.y,P.c,P.r/0.45/30*1.15,0.35,0,true);
   if(q===0&&!auto){R.perfects++;addCombo(R,5);R.od=Math.min(1,R.od+0.12)}
-  if(q===0){fx.bgPunch=1;fx.flash=Math.max(fx.flash,0.12);fx.flashC='255,240,150'}
+  if(q===0){fx.bgPunch=1;fx.flash=Math.max(fx.flash,0.12);fx.flashC='228,226,221'}
   else if(q===1){addCombo(R,2);R.od=Math.min(1,R.od+0.05)}
   if(!R.demo){if(q===3)SFX.empty();else SFX.pulse(q);if(!auto)pop(P.n,P.c,q===0?32:24,R.x+24,R.y-26);addScore(R,[100,40,10,0][q]*R.mult)}
   if(q===3){R.combo=Math.floor(R.combo/2);return}   // off-beat: fizzles, converts nothing, halves combo
@@ -190,7 +190,7 @@ function doPulse(R,auto,tb,soft){
     const d=Math.hypot(e.x-R.x,e.y-R.y);if(d>P.r)continue;
     if(e.k===1){convert(R,e,d/P.r*0.12);bolt(R,e)}else e.mag=1;
   }
-  if(R.od>=1&&!od&&!auto){R.od=0;R.odUntil=b+8;if(!R.demo){fx.banner={t:0,a:'OVERDRIVE',b:'auto-pulse every beat · double score'};SFX.od();fx.flash=0.7;fx.flashC='255,255,255';fx.zoom=0.06}}
+  if(R.od>=1&&!od&&!auto){R.od=0;R.odUntil=b+8;if(!R.demo){fx.banner={t:0,a:'OVERDRIVE',b:'auto-pulse every beat · double score'};SFX.od();fx.flash=0.7;fx.flashC='236,234,228';fx.zoom=0.06}}
 }
 function convert(R,e,delay){if(e.k!==1)return;e.k=2;e.chain=delay;e.mag=1;R.chain++;R.converted++;R.chainT=0.6}
 function onPhase(R,p){
@@ -204,10 +204,10 @@ function onPhase(R,p){
   if(R.demo)return;
   R.inv=Math.max(R.inv,R.beat+1.5);
   fx.banner={t:0,a:MODE_INFO[m].name,b:'PHASE '+(p+1)+' · '+NAMES[Math.min(p,NAMES.length-1)]+' · '+MODE_INFO[m].hint};
-  fx.flash=0.75;fx.flashC='255,255,255';fx.shake=Math.max(fx.shake,14);fx.zoom=0.07;fx.glitch=Math.max(fx.glitch,0.25);
-  ring(VW/2,viewH/2,'255,255,255',60,0.9,10);ring(VW/2,viewH/2,hslRgb(hueOf(p),100,65),40,1.1,14);
-  if(!R.phaseHit&&p>1){const bon=1500*(p-1)*R.mult;addScore(R,bon);pop('FLAWLESS +'+fmt(bon),'120,255,200',30,R.x+20,R.y-50)}
-  if(R.hp<100){R.hp=Math.min(100,R.hp+30);pop('+HARMONY','120,255,200',24,R.x+20,R.y+40)}
+  fx.flash=0.75;fx.flashC='236,234,228';fx.shake=Math.max(fx.shake,14);fx.zoom=0.07;fx.glitch=Math.max(fx.glitch,0.25);
+  ring(VW/2,viewH/2,'236,234,228',60,0.9,10);ring(VW/2,viewH/2,hslRgb(hueOf(p),100,65),40,1.1,14);
+  if(!R.phaseHit&&p>1){const bon=1500*(p-1)*R.mult;addScore(R,bon);pop('FLAWLESS +'+fmt(bon),'219,217,211',30,R.x+20,R.y-50)}
+  if(R.hp<100){R.hp=Math.min(100,R.hp+30);pop('+HARMONY','219,217,211',24,R.x+20,R.y+40)}
   R.phaseHit=false;
 }
 function autoSteer(R){
@@ -245,7 +245,7 @@ function step(R,db,dt){
     driftMove(R,dt);
   }
   const mvx=R.x-ox0,mvy=R.y-oy0,ml=Math.hypot(mvx,mvy),dl=ml*3;
-  if(ml>1.5&&Math.random()<0.7&&parts.length<1000)parts.push({x:R.x-mvx*2+(Math.random()-0.5)*6,y:R.y-mvy*2+(Math.random()-0.5)*6,vx:-mvx/dt*0.15+(Math.random()-0.5)*40,vy:-mvy/dt*0.15+(Math.random()-0.5)*40,l:0,ml:0.35,c:b<R.odUntil?'255,220,120':hslRgb((fx.hue+30)%360,100,70),s:2.5});
+  if(ml>1.5&&Math.random()<0.7&&parts.length<1000)parts.push({x:R.x-mvx*2+(Math.random()-0.5)*6,y:R.y-mvy*2+(Math.random()-0.5)*6,vx:-mvx/dt*0.15+(Math.random()-0.5)*40,vy:-mvy/dt*0.15+(Math.random()-0.5)*40,l:0,ml:0.35,c:b<R.odUntil?'223,221,215':hslRgb((fx.hue+30)%360,100,70),s:2.5});
   if(dl>2||R.gm==='runner'||!R.trail.length)R.trail.push({x:R.x,y:R.y,t:b});
   const tl=R.gm==='runner'?1.4:0.6;while(R.trail.length&&R.trail[0].t<b-tl)R.trail.shift();
   R.ems=R.ems.filter(E=>runEmitter(R,E,b));
@@ -259,13 +259,13 @@ function step(R,db,dt){
     if(e.k!==1&&(e.mag||d<MAGNET||od&&d<200)){const pull=(e.mag?900:500)*db;e.x+=ddx/(d+1)*Math.min(pull,d);e.y+=ddy/(d+1)*Math.min(pull,d);d=Math.hypot(R.x-e.x,R.y-e.y)}
     else{e.x+=e.vx*db;e.y+=e.vy*db}
     if(e.k===2&&e.chain>=0){e.chain-=dt;if(e.chain<0){
-      e.chain=-1;burst(e.x,e.y,6,'255,215,90',3);if(!R.demo)SFX.conv(R.chain);
+      e.chain=-1;burst(e.x,e.y,6,'220,218,213',3);if(!R.demo)SFX.conv(R.chain);
       for(const o of R.ents)if(o.k===1&&Math.abs(o.x-e.x)<72&&Math.abs(o.y-e.y)<72&&Math.hypot(o.x-e.x,o.y-e.y)<72){convert(R,o,0.07);bolt(e,o)}}}
     if(e.k===1){if(d<PR+SR&&!inv&&!R.demo){e.dead=true;hit(R);if(state==='over')return}}
     else if(d<NOTE_R){
       e.dead=true;const v=(e.k===2?25:10)*R.mult*(od?2:1);
       if(!R.demo){addScore(R,v);R.notes++;R.hp=Math.min(100,R.hp+(e.k===2?1:2));addCombo(R,1);if(R.notes%3===0)SFX.pick(R.combo)}
-      burst(e.x,e.y,4,e.k===2?'255,215,90':'140,240,255',2.5);
+      burst(e.x,e.y,4,e.k===2?'220,218,213':'220,218,213',2.5);
     }
     if(e.life&&e.age>e.life)e.dead=true;
     if(e.age>1.5&&(e.x<-60||e.x>VW+90||e.y<-60||e.y>viewH+60))e.dead=true;
@@ -273,8 +273,8 @@ function step(R,db,dt){
   R.ents=R.ents.filter(e=>!e.dead);
   if(R.chainT>0){R.chainT-=dt;if(R.chainT<=0&&R.chain>=3&&!R.demo){
     const bon=R.chain*Math.min(R.chain,15)*5*R.mult;addScore(R,bon);R.bestChain=Math.max(R.bestChain,R.chain);addCombo(R,Math.min(20,R.chain));
-    pop('CHAIN x'+R.chain+'  +'+fmt(bon),'255,215,90',R.chain>=15?38:28,R.x+24,R.y+30);
-    if(R.chain>=12){fx.shake=Math.max(fx.shake,10);fx.zoom=Math.max(fx.zoom,0.03);ring(R.x,R.y,'255,215,90',40,0.7,8)}}}
+    pop('CHAIN x'+R.chain+'  +'+fmt(bon),'220,218,213',R.chain>=15?38:28,R.x+24,R.y+30);
+    if(R.chain>=12){fx.shake=Math.max(fx.shake,10);fx.zoom=Math.max(fx.zoom,0.03);ring(R.x,R.y,'220,218,213',40,0.7,8)}}}
   R.ch=Math.min(3,R.ch+db*0.5);
   if(!R.demo&&b>0)R.score+=2*R.mult*db;
 }
