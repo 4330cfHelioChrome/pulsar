@@ -60,6 +60,9 @@ function drawHUD(R){
   // phase label (top centre)
   if(VW>=820)centerText(NAMES[Math.min(R.phase,NAMES.length-1)],VW/2,30,20,'rgba(255,255,255,0.85)');
   if(VW>=820)centerText('PHASE '+(R.phase+1)+'  ·  '+Math.min(PB,Math.floor(ib)+1)+'/'+PB,VW/2,52,13,'rgba(255,255,255,0.45)',s=>FU(s,700));
+  // current mode chip (top centre, under the phase label)
+  {const mi=MODE_INFO[R.gm],w=150,x=VW/2-w/2,y=VW>=820?66:20;rrect(x,y,w,26,13);g.fillStyle=`rgba(${mi.col},0.18)`;g.fill();g.strokeStyle=`rgba(${mi.col},0.7)`;g.lineWidth=1.5;g.stroke();
+   centerText(mi.name+' MODE',VW/2,y+14,13,`rgb(${mi.col})`,s=>FU(s,700))}
   // now playing (bottom left)
   panel(16,viewH-58,250,42,12,0.45);miniEq(30,viewH-48,24,22,hsl(H,100,65));
   g.textAlign='left';g.textBaseline='middle';g.font=FU(15,700);g.fillStyle='#fff';g.fillText(track.name,64,viewH-43);
@@ -128,9 +131,9 @@ function drawMenu(){
   centerText(track.name+'  ·  best '+fmt(bestOf(track)),VW/2-bw/2-10,by+bh+22,14,'rgba(255,255,255,0.6)',FU);
   centerText(dt.name+'  ·  today '+fmt(store.get('pulsar.daily.'+today(),0)),VW/2+bw/2+10,by+bh+22,14,'rgba(255,255,255,0.6)',FU);
   // how to play strip
-  const ly=viewH*0.85,items=[['MOVE','mouse · drag · arrows'],['PULSE','click · tap · space'],['BLUE','notes heal you'],['RED','shards turn gold in a pulse'],['RING','pulse as it closes = PERFECT']];
+  const ly=viewH*0.85,items=[['DRIFT','move · tap to pulse'],['RUNNER','tap flips gravity'],['ORBIT','tap reverses'],['ON BEAT','tap as the ring closes'],['RED','turns gold in a pulse']];
   const per=narrow?3:items.length,iw=Math.min(210,(VW-40)/per);
-  items.forEach((it,i)=>{const row=Math.floor(i/per),cnt=Math.min(per,items.length-row*per),x=VW/2+(i%per-(cnt-1)/2)*iw,y=ly+row*52;centerText(it[0],x,y,15,i===3?'#ff6f9f':i===2?'#7fe8ff':'#fff');centerText(it[1],x,y+20,narrow?12:13,'rgba(255,255,255,0.55)',FU)});
+  items.forEach((it,i)=>{const row=Math.floor(i/per),cnt=Math.min(per,items.length-row*per),x=VW/2+(i%per-(cnt-1)/2)*iw,y=ly+row*52;centerText(it[0],x,y,15,`rgb(${i<3?MODE_INFO[MODES[i]].col:i===4?'255,111,159':'255,240,150'})`);centerText(it[1],x,y+20,narrow?12:13,'rgba(255,255,255,0.55)',FU)});
   if(!mus.preview)centerText('click anywhere to hear the track',VW/2,viewH-28,14,`rgba(255,255,255,${0.35+0.25*Math.sin(t*3)})`,s=>FU(s,700));
   btn('mute',VW-130,viewH-56,106,38,muted?'SOUND OFF':'SOUND ON',false);
 }
@@ -156,7 +159,7 @@ function drawOver(){
     centerText(nx?`next rank ${nx[0]} at ${fmt(nx[1])}  (+${fmt(nx[1]-R.score)})`:'maximum rank',cx,cy+44,15,'rgba(255,255,255,0.75)',FU);
   }
   const acc=R.pulses?Math.round(R.perfects/R.pulses*100):0;
-  const st=[['PHASE',R.phase+1],['MAX MULT','x'+R.maxMult],['PERFECT',acc+'%'],['BEST CHAIN',R.bestChain],['CONVERTED',R.converted]];
+  const st=[['PHASE',R.phase+1],['MAX MULT','x'+R.maxMult],['PERFECT',acc+'%'],['BEST CHAIN',R.bestChain],['DODGES',R.dodges]];
   const cw=Math.min(132,(pw-60)/5),sx0=cx-(cw+8)*2.5+4;
   st.forEach((s,i)=>{const x=sx0+(cw+8)*i,a=clamp((t-0.5-i*0.12)*4,0,1),y=cy+70+(1-a)*14;g.globalAlpha=a*pin;
     rrect(x,y,cw,66,12);g.fillStyle='rgba(255,255,255,0.06)';g.fill();
@@ -183,7 +186,7 @@ function draw(){
   g.setTransform(S*z,0,0,S*z,ox*S+(1-z)*cv.width/2,oy*S+(1-z)*cv.height/2);
   drawBG(R);
   g.setTransform(S,0,0,S,ox*S,oy*S);
-  drawEnts(R);if(state!=='over')drawPlayer(R);drawFX();
+  drawMode(R);drawEnts(R);if(state!=='over')drawPlayer(R);drawFX();
   g.setTransform(S,0,0,S,0,0);
   drawOverlays(R);
   if(state==='play'||state==='over')drawHUD(R);
