@@ -120,12 +120,15 @@ function updateMode(R,b,db,inv){
   if(R.gm==='boss')bossUpdate(R,b,db,inv);
   if(R.gm==='runner'){
     const r=rails();
+    // in danger: on that rail (or inside a pillar's reach), or heading toward it and past the middle
+    const danger=o=>{const dr=o.side<0?R.y-r.top:r.bot-R.y;return dr<48||(o.type==='pillar'&&dr<r.H*0.42+16)||(R.grav===o.side&&dr<r.H*0.5)};
     for(const o of R.obs){
-      if(o.done||o.b+runGrace()>b)continue;o.done=true;
-      // on that rail, or heading toward it and already past the middle, counts; a late flip that is
-      // already leaving, or an early flip for the next obstacle that has only just left, is safe
-      const dr=o.side<0?R.y-r.top:r.bot-R.y;
-      const on=dr<48||(R.grav===o.side&&dr<r.H*0.45)||(o.type==='pillar'&&(o.side<0?R.y<r.top+r.H*0.42+16:R.y>r.bot-r.H*0.42-16));
+      if(o.done)continue;
+      // a hit needs danger both when the obstacle reaches the ship and at the end of the late window:
+      // a late flip that leaves in time is safe, and so is flipping toward its rail right after it passed
+      if(o.a0===undefined){if(o.b>b)continue;o.a0=danger(o)}
+      if(o.b+runGrace()>b)continue;o.done=true;
+      const on=o.a0&&danger(o);
       if(on){o.broke=true;if(!inv&&!R.demo){hit(R);if(state==='over')return}}
       else if(!R.demo){R.dodges++;addCombo(R,1);addScore(R,20*R.mult)}
     }
