@@ -1,4 +1,4 @@
-// Pulsar - overlay screens: SETTINGS, PROGRESS (level, unlocks, achievements), CALIBRATION; achievement toasts
+// Pulsar - overlay screens: SETTINGS, PROGRESS (level, unlocks, achievements), CALIBRATION, RANKING (js/rank.js); achievement toasts
 'use strict';
 let overlay=null,overlayFrom=null;
 const calib={t0:0,iv:0.5,n:28,taps:[],result:null};
@@ -126,16 +126,18 @@ function calibPress(b,evT){
 function drawOverlayScreen(){
   if(!overlay)return;buttons=[];
   g.fillStyle=paper(0.75);g.fillRect(0,0,VW,viewH);
-  if(overlay==='settings')drawSettings();else if(overlay==='progress')drawProgress();else if(overlay==='calib')drawCalib();
+  if(overlay==='settings')drawSettings();else if(overlay==='progress')drawProgress();else if(overlay==='calib')drawCalib();else if(overlay==='rank')drawRank();
 }
 function overlayPress(pt,evT){
   const b=hitBtn(pt);
   if(overlay==='calib')return calibPress(b,evT);
   if(overlay==='settings')return settingsPress(b);
+  if(overlay==='rank')return rankPress(b);
   if(overlay==='progress'){if(b&&b.id==='back'){SFX.ui();closeOverlay()}}
 }
 function overlayKey(e){
   if(e.code==='Escape'){closeOverlay();return true}
+  if(overlay==='rank'&&rankKey(e))return true;
   if(overlay==='calib'&&(e.code==='Space'||e.code==='Enter')&&!e.repeat){calibTap(e.timeStamp);return true}
   return e.code==='Space';
 }
