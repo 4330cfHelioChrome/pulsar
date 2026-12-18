@@ -92,6 +92,9 @@ function icon(name,cx,cy,s,col){
   else if(name==='share'){ // tray with an arrow leaving it
     g.moveTo(-r*0.4,-r*0.15);g.lineTo(-r*0.8,-r*0.15);g.lineTo(-r*0.8,r*0.9);g.lineTo(r*0.8,r*0.9);g.lineTo(r*0.8,-r*0.15);g.lineTo(r*0.4,-r*0.15);
     g.moveTo(0,r*0.4);g.lineTo(0,-r);g.moveTo(-r*0.38,-r*0.62);g.lineTo(0,-r);g.lineTo(r*0.38,-r*0.62);g.stroke()}
+  else if(name==='rank'){ // podium: three steps, the tallest in the middle, with a star above
+    g.rect(-r*0.95,r*0.15,r*0.62,r*0.75);g.rect(-r*0.33,-r*0.25,r*0.66,r*1.15);g.rect(r*0.33,r*0.4,r*0.62,r*0.5);g.stroke();
+    g.beginPath();g.arc(0,-r*0.62,r*0.16,0,TAU);g.fill()}
   else if(name==='check'){g.moveTo(-r*0.7,0);g.lineTo(-r*0.15,r*0.55);g.lineTo(r*0.75,-r*0.5);g.stroke()}
   g.restore();
 }
