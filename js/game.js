@@ -65,7 +65,7 @@ function gameOver(){
   state='over';overAt=performance.now();rankPlayed=false;
   const R=run;R.rank=RANKS.filter(r=>R.score>=r[1]).pop();
   R.newBest=R.score>R.best;if(R.newBest)store.set(bestKey(R.mode,R.diff),Math.floor(R.score));
-  finishRun(R);
+  finishRun(R);rankSubmit(R);
   windDown(2.2);
   SFX.over();burst(R.x,R.y,120,'192,191,186',10);ring(R.x,R.y,'192,191,186',30,0.8,10);ring(R.x,R.y,'236,234,228',50,0.6,4);
   wipe('shutter',0.75);ripple(R.x,R.y,Math.hypot(VW,viewH),0.9,90);
@@ -317,6 +317,7 @@ function press(pt,evT){
     if(!b){if(!mus.preview)startPreview();return}
     if(b.id==='mute')return toggleMute();
     if(b.id==='settings'||b.id==='progress'){SFX.ui();return openOverlay(b.id)}
+    if(b.id==='rank'){SFX.ui();return openRank()}
     if(b.id==='tutorial'){SFX.ui();return startTutorial()}
     if(b.id==='diff'){SFX.ui();cfg.diff=DIFF_ORDER[(DIFF_ORDER.indexOf(cfg.diff)+1)%3];saveCfg();return}
     if(b.id==='prev')return chooseTrack(selTrack-1);
@@ -325,7 +326,7 @@ function press(pt,evT){
     if(b.id.startsWith('pack')){const q=+b.id.slice(4);if(q!==packOf(selTrack))chooseTrack(TRACKS.findIndex(T=>T.pack===q));return}
     SFX.ui();return playPressed(b.id==='daily'?'daily':'free');
   }
-  if(state==='over'){if(performance.now()-overAt<700)return;const b=pt?hitBtn(pt):{id:'retry'};if(!b)return;if(b.id==='menu')return toMenu();if(b.id==='retry'){SFX.ui();return startRun(run.mode)}if(b.id==='share'){SFX.ui();shareRun(run).then(m=>{run.shareMsg=m;run.shareAt=performance.now()})}return}
+  if(state==='over'){if(performance.now()-overAt<700)return;const b=pt?hitBtn(pt):{id:'retry'};if(!b)return;if(b.id==='menu')return toMenu();if(b.id==='retry'){SFX.ui();return startRun(run.mode)}if(b.id==='board'){SFX.ui();return openRank(run)}if(b.id==='share'){SFX.ui();shareRun(run).then(m=>{run.shareMsg=m;run.shareAt=performance.now()})}return}
   if(state==='play'){if(paused){const b=pt?hitBtn(pt):{id:'resume'};if(b&&b.id==='menu')return toMenu();if(b&&b.id==='settings'){SFX.ui();return openOverlay('settings')}if(b&&b.id==='resume')setPause(false);return}
     if(run.tut&&pt){const b=hitBtn(pt);if(b&&b.id==='skip')return tutFinish(true)}
     if(run.beat>-0.5){const tb=(clockSec(evT)-cfg.offset/1000-run.t0)/SPB;if(run.gm!=='drift'){modeAction(run);const spam=tb-(run.lastTap??-9)<0.3;run.lastTap=tb;if(spam){run.cool=Math.max(run.cool,tb+0.5)}else doPulse(run,false,tb,true)}else doPulse(run,false,tb)}}
