@@ -190,6 +190,16 @@ When a run sets a new best, your path and score are saved (8 samples per beat, p
 ## Daily share card
 The results screen has a **SHARE** button (Web Share on phones, clipboard elsewhere). The text has the rank, score, difficulty and one square per phase: ■ clean, ▣ cleared with a hit, □ where the run ended.
 
+## Online ranking (`js/rank.js`)
+- Boards: one per track and difficulty (12 × 3), and a Daily Run board per date and difficulty. Each player keeps only their best score per board.
+- Open it with the podium icon in the menu (it starts on the selected track and difficulty) or on the results screen (it starts on that run's board). In the overlay: ← / → track, ↑ / ↓ difficulty, Tab switches TRACKS / DAILY. It shows the top of the board, your own row (highlighted, also when you are below the visible list) and the player count.
+- No login: the first time, SET NAME asks for a 2-12 character nickname (any language). A random device id is stored in localStorage; changing the name renames all of your entries. A run finished before you set a name is submitted once you set one.
+- After each run the results screen shows `ONLINE RANK #n`, or `OFFLINE · NOT RANKED` when the server can't be reached; the game itself never waits for the network. Demo and tutorial runs are not submitted.
+- Backend: Supabase (Postgres). Table `pulsar_scores` has row level security on and no direct access; the browser only calls two functions through the REST API with the public publishable key:
+  - `pulsar_submit(device, name, board, track, diff, day, score, phase)` keeps the best score per device and board and returns its rank;
+  - `pulsar_board(device, board, track, diff, day, limit)` returns the top rows (up to 100) plus the caller's row.
+- Checks on the server: name length and no control characters, a known board and difficulty, the daily date within ±2 days of today, and score at most 1,000,000 per phase reached. Scores are sent by the client, so a determined cheater could still post a fake score; entries can be removed in the Supabase dashboard.
+
 ## Settings
 Difficulty, music volume, effect volume, visual effects (OFF / LOW / FULL post effects), screen shake, flashes and inversion (off = no white flashes, no frame inversion, no glitch or ripple), ghost, ship skin, trail, audio offset (±5 ms steps). Also opens from the pause screen. Stored in `localStorage` (`pulsar.cfg`).
 
@@ -211,7 +221,7 @@ Starts automatically on the first PLAY (or from the menu / settings). Five short
 - Camera zoom/punch effects apply to the background layer only; the ship always stays exactly under the cursor.
 
 ## Keys
-Menu: ← / → change track, ↑ / ↓ change pack, Space play, D daily run, Esc closes settings/progress. Calibration: Space taps. In game: M mute · P / Esc pause · R restart · Esc on pause/results returns to the menu.
+Menu: ← / → change track, ↑ / ↓ change pack, Space play, D daily run, Esc closes settings/progress/ranking. Calibration: Space taps. In game: M mute · P / Esc pause · R restart · Esc on pause/results returns to the menu.
 
 ## Files
 - `index.html` - page shell; loads the CSS and scripts in order, favicons, manifest.
@@ -225,6 +235,7 @@ Menu: ← / → change track, ↑ / ↓ change pack, Space play, D daily run, Es
 - `js/trans.js` - per-track song transitions (tunnel, zoom out, flip, spin, shatter, stutter, rewind, pixel, strobe, stretch, wave, mirror).
 - `js/boss.js` - CORE boss phase: movement, beat patterns, damage, HUD bar.
 - `js/tutorial.js` - five-step tutorial.
+- `js/rank.js` - online leaderboards: device id and nickname, score submission, the RANKING overlay.
 - `js/screens.js` - settings, progress and calibration overlays, achievement toasts.
 - `js/tracks.js` - the 12 music tracks as data (melodies, chords, drum patterns, palettes), packs, per-track transitions, melody parser and track switching.
 - `js/audio.js` - WebAudio synth instruments, song-form sequencer, spectrum analyser, sound effects.
