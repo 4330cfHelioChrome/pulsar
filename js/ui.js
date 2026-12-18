@@ -99,13 +99,14 @@ function drawMenu(){
       legend.forEach((l,i)=>{const y=gy+i*24;label(l[0],M,y,10,ink(0.35));label(l[1],M+36,y,10,ink(0.95));g.font=FM(11,400);g.textAlign='left';g.fillStyle=ink(0.5);g.fillText(l[2],M+116,y)})}
   }
 }
-// secondary actions: difficulty selector, settings, progress, tutorial
+// secondary actions: difficulty selector, settings, progress, tutorial, ranking
 function subRow(x,y,w,h){
-  const gap=8,iw=h+6,dw=w-(iw+gap)*3;
+  const gap=8,iw=h+6,dw=w-(iw+gap)*4;
   btn('diff',x,y,dw,h,'◂ '+DIFFS[cfg.diff].n+' ▸',false);
   ibtn('settings',x+dw+gap,y,iw,h,'settings','SETTINGS');
   ibtn('progress',x+dw+gap+(iw+gap),y,iw,h,'progress','PROGRESS');
   ibtn('tutorial',x+dw+gap+(iw+gap)*2,y,iw,h,'tutorial','TUTORIAL');
+  ibtn('rank',x+dw+gap+(iw+gap)*3,y,iw,h,'rank','RANKING');
 }
 // level badge: "LV 04" + a thin XP bar
 function levelBadge(xr,y){
@@ -164,6 +165,7 @@ function drawOver(){
     const lx=wide?rx:VW/2-150,ly=ry+rs*0.62,lw=wide?Math.min(300,pw*0.4):300;
     hline(lx,lx+lw,ly,0.2);g.fillStyle=ink();g.fillRect(lx,ly-1,lw*pr*Math.min(1,(t-1.4)*2),3);
     label(nx?`NEXT ${nx[0]} AT ${fmt(nx[1])}  (+${fmt(nx[1]-R.score)})`:'MAXIMUM RANK',lx,ly+18,9,ink(0.55));
+    const ns=rankStatus(R);if(ns)label(ns,lx,ly+36,9,ink(R.net.st==='ok'?0.95:0.5));
   }
   // score + stats (right / below)
   const sx=wide?x0+pw*0.5:x0+P,sw=wide?pw*0.5-P:pw-P*2,sy=wide?y0+96:y0+300;
@@ -186,9 +188,10 @@ function drawOver(){
     if(news.length){const txt=news.slice(0,3).join('   ')+(news.length>3?'   +'+(news.length-3):'');spacing(LS);fitFont(txt,FL,9,pw2);g.textAlign='left';g.textBaseline='middle';g.fillStyle=ink(0.5+0.4*Math.abs(Math.sin(t*3)));g.fillText(txt,px,py+29);spacing(0)}
     g.globalAlpha=pin;
   }
-  if(t>0.7){const by=y0+ph-P-52,bx=wide?sx:x0+P,bw=wide?(sw-24)/3:(pw-P*2-24)/3;
+  if(t>0.7){const by=y0+ph-P-52,bx=wide?sx:x0+P,W=wide?sw:pw-P*2,iw=Math.min(64,W*0.17),bw=(W-36-iw*2)/2;
     btn('retry',bx,by,bw,52,'RETRY',true);btn('menu',bx+bw+12,by,bw,52,'MENU',false);
-    const sm=R.shareMsg&&performance.now()-R.shareAt<2500;ibtn('share',bx+(bw+12)*2,by,bw,52,sm?'check':'share',sm?R.shareMsg:'SHARE',sm);
+    const sm=R.shareMsg&&performance.now()-R.shareAt<2500;ibtn('share',bx+(bw+12)*2,by,iw,52,sm?'check':'share',sm?R.shareMsg:'SHARE',sm);
+    ibtn('board',bx+(bw+12)*2+iw+12,by,iw,52,'rank','RANKING');
     if(wide)label('SPACE · RETRY    ESC · MENU',x0+P,by+26,9,ink(0.35))}
   g.restore();g.globalAlpha=1;
 }
