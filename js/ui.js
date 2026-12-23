@@ -90,7 +90,7 @@ function drawMenu(){
   }else{
     const ly=viewH*0.11,size=drawLogo(VW/2,ly,116,'center',VW-M*2).size;
     centerText('move freely. pulse on the beat.',VW/2,ly+size*0.95,13,ink(0.7),s=>FM(s,400));
-    const ty=ly+size*1.55,rh=clamp((viewH-ty-330-LIST_HEAD)/4,44,62);trackList(M,ty,VW-M*2,rh);
+    const ty=ly+size*1.55,rh=clamp((viewH-ty-330-LIST_HEAD)/4,38,62);trackList(M,ty,VW-M*2,rh);
     const by=ty+LIST_HEAD+12+rh*4+28,bw=(VW-M*2-12)/2;
     btn('play',M,by,bw,58,'PLAY',true);btn('daily',M+bw+12,by,bw,58,'DAILY RUN',false);
     label('BEST '+fmt(bestOf(track)),M,by+76,9,ink(0.4));label('TODAY '+fmt(store.get(bestKey('daily'),0)),M+bw+12,by+76,9,ink(0.4));
@@ -116,13 +116,14 @@ function levelBadge(xr,y){
 }
 // track table: index, name, genre/bpm, best; the selected row is an inverted block
 // pack tabs + the current pack's tracks; the selected row is an inverted block
-const LIST_HEAD=66;
+// tabs sit in rows of 3, so 6 series fit on phones too
+const TAB_COLS=3,TAB_H=30,LIST_HEAD=30+Math.ceil(PACKS.length/TAB_COLS)*TAB_H;
 function trackList(x,y,w,rh){
   const cp=packOf(selTrack),P=PACKS[cp];
   label('SELECT TRACK',x,y,10,ink(0.7));label(P.sub.toUpperCase()+'   ← →',x+w,y,10,ink(0.35),'right');
   // tabs
-  const ty=y+16,th=36,tw=w/PACKS.length;
-  PACKS.forEach((Q,i)=>{const tx=x+i*tw,on=i===cp,hv=input.mouse&&input.px>=tx&&input.px<=tx+tw&&input.py>=ty&&input.py<ty+th;
+  const th=TAB_H,tw=w/TAB_COLS;
+  PACKS.forEach((Q,i)=>{const tx=x+i%TAB_COLS*tw,ty=y+16+Math.floor(i/TAB_COLS)*th,on=i===cp,hv=input.mouse&&input.px>=tx&&input.px<=tx+tw&&input.py>=ty&&input.py<ty+th;
     buttons.push({id:'pack'+i,x:tx,y:ty,w:tw,h:th});
     if(hv&&!on){g.fillStyle=ink(0.06);g.fillRect(tx,ty,tw,th)}
     label(pad2(i+1),tx+10,ty+th/2,9,ink(on?0.6:0.3));
