@@ -4,9 +4,11 @@
 'use strict';
 // window of each effect in beats relative to the boundary [from, to]
 const TX_WIN={tunnel:[-1,0.35],zoomout:[0,1.6],flip:[-0.5,0.5],spin:[-0.5,0.75],shatter:[-0.25,0.9],stutter:[-1,0.1],
-  rewind:[-1,0.2],pixel:[-1,0.6],strobe:[-1,0],stretch:[-0.25,1.3],wave:[-0.75,0.75],mirror:[-0.5,0.6]};
+  rewind:[-1,0.2],pixel:[-1,0.6],strobe:[-1,0],stretch:[-0.25,1.3],wave:[-0.75,0.75],mirror:[-0.5,0.6],
+  crt:[-0.5,0.7],iris:[-0.75,0.6],slice:[-0.75,0.5],fall:[-0.5,0.9],echo:[-1,0.75],warp:[-0.75,0.8]};
 const TX_NAME={tunnel:'TUNNEL',zoomout:'PULL BACK',flip:'FLIP',spin:'SPIN',shatter:'SHATTER',stutter:'STUTTER',rewind:'REWIND',
-  pixel:'PIXEL',strobe:'STROBE',stretch:'STRETCH',wave:'WAVE',mirror:'MIRROR'};
+  pixel:'PIXEL',strobe:'STROBE',stretch:'STRETCH',wave:'WAVE',mirror:'MIRROR',
+  crt:'POWER CUT',iris:'IRIS',slice:'SLICE',fall:'FREE FALL',echo:'ECHO',warp:'WARP'};
 const txBuf={full:null,snap:null,small:null,slot:-1};
 function txBuffers(){
   const w=cv.width,h=cv.height,mk=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -101,6 +103,40 @@ function txWorld(R){
     case 'wave':{ // the picture ripples like water, strongest on the boundary
       grab(F);clear();const amp=Math.pow(1-Math.abs(k)/0.75,1.5)*w*0.04,n=60,sh=h/n;
       for(let i=0;i<n;i++){const y=i*sh;g.drawImage(F,0,y,w,sh+1,Math.sin(i/n*TAU*3+k*8)*amp,y,w,sh+1)}
+      break}
+    case 'crt':{ // an old tube switches off (picture -> line -> dot) and back on
+      grab(F);clear();
+      if(k<0){const u=(k+0.5)/0.5,sy=Math.max(0.006,1-easeO(u/0.6)),sx=u<0.6?1:Math.max(0.01,1-easeO((u-0.6)/0.4));
+        scaled(sx,sy);g.globalAlpha=u;g.fillStyle=INK_HEX;g.fillRect(cx-w*sx/2,cy-Math.max(1.5*DPR,h*sy/2),w*sx,Math.max(3*DPR,h*sy))}
+      else{const u=easeO(k/0.7);scaled(Math.min(1,0.3+u*1.4),Math.max(0.006,u));g.globalAlpha=Math.max(0,1-k/0.35)*0.7;g.fillStyle=INK_HEX;g.fillRect(0,cy-h*u/2,w,h*u)}
+      break}
+    case 'iris':{ // a camera iris closes to a point, then snaps open
+      grab(F);clear();const D=Math.hypot(w,h)/2,u=k<0?1-easeIO((k+0.75)/0.75):easeO(k/0.6),r=Math.max(3*DPR,D*u);
+      const blade=q=>{g.beginPath();for(let i=0;i<8;i++){const a=i/8*TAU+u*1.6;g.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}g.closePath()};
+      g.save();blade(r*1.09);g.clip();g.drawImage(F,0,0);g.restore();
+      g.strokeStyle=INK_HEX;g.lineWidth=3*DPR;blade(r*1.09);g.stroke();g.globalAlpha=0.35;g.lineWidth=DPR;blade(r*1.09+14*DPR);g.stroke();
+      break}
+    case 'slice':{ // vertical strips slide a full screen, neighbours in opposite directions
+      grab(F);clear();const n=10,sw=w/n;
+      for(let i=0;i<n;i++){const d=Math.abs(i-(n-1)/2)/n*0.5,u=easeIO(clamp((k+0.75-d*0.6)/(1.25-0.15),0,1)),y=(i%2?1:-1)*u*h,x=Math.round(i*sw),x2=Math.round((i+1)*sw);
+        g.drawImage(F,x,0,x2-x,h,x,y,x2-x,h);g.drawImage(F,x,0,x2-x,h,x,y-Math.sign(y||1)*h,x2-x,h);
+        if(u>0&&u<1){g.fillStyle=INK_HEX;g.fillRect(x,y>0?y:y+h,x2-x,2*DPR)}}
+      break}
+    case 'fall':{ // the screen comes off its hinge and drops; the next one lands from above and bounces
+      grab(F);clear();
+      if(k<0){const u=(k+0.5)/0.5;g.save();g.translate(0,u*u*h*1.25);g.rotate(0.22*u*u);g.drawImage(F,0,0);g.strokeStyle=INK_HEX;g.lineWidth=2*DPR;g.strokeRect(0,0,w,h);g.restore()}
+      else{const u=k/0.9,y=u<0.35?-h*(1-(u/0.35)**2):-h*0.09*Math.abs(Math.sin((u-0.35)/0.65*TAU))*(1-(u-0.35)/0.65);
+        g.drawImage(F,0,y);g.fillStyle=INK_HEX;g.fillRect(0,y+h-2*DPR,w,2*DPR)}
+      break}
+    case 'echo':{ // ghost images split apart, then slam together on the boundary
+      grab(F);const u=k<0?Math.sin((k+1)*Math.PI*0.5)*(1-Math.pow(k+1,6)):0,o=k<0?u*w*0.16:Math.exp(-6*k)*w*0.05;
+      g.globalCompositeOperation='lighter';
+      for(let i=1;i<=3;i++)for(const s of[-1,1]){g.globalAlpha=0.3/i*Math.min(1,o/(w*0.01));g.drawImage(F,s*o*i/2,Math.sin(i*2+k*6)*o*0.15)}
+      break}
+    case 'warp':{ // rings of the picture twist around the centre and unwind
+      grab(F);const m=Math.pow(k<0?1+k/0.75:1-k/0.8,2),n=9,D=Math.hypot(w,h)/2;
+      for(let i=n;i>0;i--){const r=D*i/n;g.save();g.beginPath();g.arc(cx,cy,r,0,TAU);g.clip();g.translate(cx,cy);g.rotate(m*2.6*Math.pow(1-(i-1)/n,1.5));g.drawImage(F,-cx,-cy);g.restore();
+        g.globalAlpha=m*0.4;g.strokeStyle=INK_HEX;g.lineWidth=DPR;g.beginPath();g.arc(cx,cy,r,0,TAU);g.stroke();g.globalAlpha=1}
       break}
     case 'mirror':{ // kaleidoscope: the left half folds onto the right (and the top onto the bottom at the peak)
       const m=clamp(1-Math.abs(k-0.05)/0.55,0,1);grab(F);
