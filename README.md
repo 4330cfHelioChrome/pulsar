@@ -30,7 +30,7 @@ Play: https://4330cfheliochrome.github.io/pulsar/
 - **Overdrive**: your own PERFECT/GREAT pulses fill the meter. When full: 8 beats of automatic pulses and double score.
 
 ## Structure
-- Music: 12 melodic electronic tracks synthesized live with WebAudio (no audio files), grouped into 3 packs of 4. Each has a hand-written 8-bar hook and counter-melody over a 4-chord progression, and its own pair of transition effects (see Song transitions):
+- Music: 24 melodic electronic tracks synthesized live with WebAudio (no audio files), grouped into 6 packs of 4. Each has a hand-written 8-bar hook and counter-melody over a 4-chord progression, and its own pair of transition effects (see Song transitions):
 
   | Pack | Track | Genre | BPM | Key / chords | Drop / breakdown transition |
   |---|---|---|---|---|---|
@@ -46,8 +46,20 @@ Play: https://4330cfheliochrome.github.io/pulsar/
   | | Low Tide | Chillwave | 96 | Eb major · Abmaj7 Gm7 Fm7 Bb7 | wave / mirror |
   | | Halcyon | Melodic Dubstep | 140 | B minor · G D A Bm | spin / tunnel |
   | | Night Swim | UK Garage | 132 | G minor · Gm9 Ebmaj7 Cm7 D7 | stutter / shatter |
+  | DEEP FIELD (hypnotic, space) | Umbra | Melodic Techno | 124 | E phrygian · Em C F Dm | iris / echo |
+  | | Slow Orbit | Space Disco | 114 | C dorian · Cm7 F Ebmaj7 Bbmaj7 | warp / zoom out |
+  | | Phosphor | Acid House | 130 | G harmonic minor · Gm Eb Cm D | power cut / pixel |
+  | | Parallax | Psytrance | 142 | F# phrygian · F#m G D Em | echo / spin |
+  | SIDE STREET (groove, swing) | Corner Store | Lo-fi House | 116 | Bb major · Ebmaj7 Dm7 Cm7 Bbmaj7 | rewind / power cut |
+  | | Velvet Motor | Nu Disco | 120 | B dorian · Bm E A F#m7 | slice / mirror |
+  | | Marble Run | Electro Swing | 124 | D harmonic minor · Gm Dm A Dm | free fall / flip |
+  | | Sundial | Afro House | 122 | A dorian · Am7 Em7 G D | warp / wave |
+  | REDSHIFT (hard, extreme) | Emberline | Hardstyle | 150 | D minor · Dm Bb C Am | shatter / iris |
+  | | Switchblade | Neurofunk | 174 | C# phrygian · C#m D C#m Bm | slice / stutter |
+  | | Comet Tail | Happy Hardcore | 166 | G major · G D Em C | tunnel / free fall |
+  | | Zero Point | Hybrid Trap | 144 | C harmonic minor · Cm Fm Ab G | free fall / strobe |
 
-  The menu shows one pack at a time as tabs above its 4 tracks (click a tab, or ↑ / ↓).
+  The menu shows one pack at a time as tabs (rows of 3) above its 4 tracks (click a tab, or ↑ / ↓).
   Each track has its own palette, entity speed (so fast tempos stay fair) and best score.
 - Song form: every 32-beat phase is one 8-bar section of the song, so a run plays like a full track:
 
@@ -61,7 +73,8 @@ Play: https://4330cfheliochrome.github.io/pulsar/
   | 6, 12, ... | BOSS DROP | drop 2 with a wobbling bass, heavier chords and the lead octave layer throughout (the CORE phase) |
 
   The last bar before a drop is a snare roll with a noise riser while the level swells up; the last bar before a breakdown is a downlifter; other section ends get a 2-beat snare and tom fill. Sections have their own level (intro 0.7, verse 0.78, breakdown 0.85, drops 1), so drops land about 3 dB louder than verses. The menu preview loops the drop.
-- Melody format (`js/tracks.js`): 8 bars of 16th steps, `|` between bars; a hex digit is a scale degree from the track key (0-6, then 7-d an octave up), `-` holds, `.` rests.
+- Melody format (`js/tracks.js`): 8 bars of 16th steps, `|` between bars; a hex digit is a scale degree from the track key (0-6, then 7-d an octave up), `-` holds, `.` rests. Modes: minor, major, dorian, phrygian, harmonic minor.
+- Optional track flavours: `swing` (delays off-beat 16ths of the music; the beat you play to stays straight), `acid` (resonant 303-style bass), `hard` (kick driven through a tanh clipper), `bassJ` (octave jump per bass step), `perc` (own percussion pattern, also heard in verses).
 - Instruments (`js/audio.js`): kick, snare/clap, hats (slightly humanized velocity), bass (saw, square, reese, wobble), pluck arp, chord stab, supersaw chords (2 detuned saws per chord tone on each side), lead (2 detuned voices panned slightly apart + sub; longer notes scoop up into pitch and grow a delayed vibrato; optional octave layer), vocal chop (saw through two vowel formants), FM bell, pads, toms, riser, downlifter.
 - Mix and space:
   - **Master bus**: a gentle glue compressor (2:1, slow 20 ms attack so transients pass), makeup gain and a fast peak limiter (20:1, 1 ms attack). Drops sit around -16.5 dB RMS with peaks under -0.7 dBFS.
@@ -71,7 +84,7 @@ Play: https://4330cfheliochrome.github.io/pulsar/
   - **Supersaw**: high-passed at 170 Hz so the chords leave the low end to kick and bass.
   - **Stereo**: chord voices split left/right, arp notes alternate sides, chops and open/closed hats sit off-centre; kick, bass and lead stay centred.
   - **Bass saturation**: the bass bus runs through a soft tanh waveshaper (2× oversampled) for warmth that carries on small speakers.
-  - **Performance**: each instrument has a shared stereo bus with its delay/reverb sends made once, the supersaw chord is built once per bar and gated by volume automation, the lead's filter envelope runs on its shared bus filters (the lead is monophonic), and the arp plays eighths in drops, so busy patterns don't create hundreds of nodes. Every track and section renders at 3.2× realtime or faster in a headless OfflineAudioContext test at 44.1 kHz (worst: Neon Drive drop 2). No AudioWorklet: native nodes are fast enough.
+  - **Performance**: each instrument has a shared stereo bus with its delay/reverb sends made once, the supersaw chord is built once per bar and gated by volume automation, the lead's filter envelope runs on its shared bus filters (the lead is monophonic), and the arp plays eighths in drops, so busy patterns don't create hundreds of nodes. In a headless OfflineAudioContext test at 44.1 kHz the boss drop (the busiest section) renders at 3.1× realtime or faster (slowest: Velvet Motor). No AudioWorklet: native nodes are fast enough.
 - Phases: 32 beats each. The last 4 beats build up (rewards only, countdown), then the drop. Each phase raises density, shard ratio and speed, and changes the palette.
 - Procedural formations (seeded): burst, spiral, rain (with a note gap), snake (reward stream), bloom, comet (aimed). Telegraphed 1 beat ahead.
 - Daily Run: same seed and track for everyone on the same date. Best scores are saved per track in localStorage.
@@ -153,8 +166,14 @@ Every track has two signature transitions: one into each drop (DROP, DROP 2, BOS
 | stretch | -0.25 … +1.3 | squash and spring back |
 | wave | -0.75 … +0.75 | sine ripple through 60 strips |
 | mirror | -0.5 … +0.6 | kaleidoscope fold |
+| power cut | -0.5 … +0.7 | an old tube switches off (picture, line, dot) and back on |
+| iris | -0.75 … +0.6 | an eight-blade iris closes to a point and snaps open |
+| slice | -0.75 … +0.5 | vertical strips slide a full screen in opposite directions |
+| free fall | -0.5 … +0.9 | the screen tilts and drops out; the next one lands from above and bounces |
+| echo | -1 … +0.75 | ghost images split apart and slam together |
+| warp | -0.75 … +0.8 | rings of the picture twist around the centre and unwind |
 
-Each has a matching sound in the last beat: tape squeal for rewind, gated stutter, glass break for shatter, bit blips for pixel, a whoosh for the rest. Transitions are off in the demo and tutorial, and with Visual effects set to LOW.
+Each has a matching sound in the last beat: tape squeal for rewind, gated stutter, glass break for shatter, bit blips for pixel, a falling chirp for power cut, a pitch drop for free fall, panned swishes for slice, a whoosh for the rest. Transitions are off in the demo and tutorial, and with Visual effects set to LOW.
 
 ## Music wind-down (tape stop)
 - When the song stops (game over, or switching tracks in the menu) it does not cut off: tempo stretches, pitch slides down (more than an octave), a lowpass filter closes, echo swells and the volume fades. That takes 2.2 s at game over and 0.5 s on a track change.
@@ -191,7 +210,7 @@ When a run sets a new best, your path and score are saved (8 samples per beat, p
 The results screen has a **SHARE** button (Web Share on phones, clipboard elsewhere). The text has the rank, score, difficulty and one square per phase: ■ clean, ▣ cleared with a hit, □ where the run ended.
 
 ## Online ranking (`js/rank.js`)
-- Boards: one per track and difficulty (12 × 3), and a Daily Run board per date and difficulty. Each player keeps only their best score per board.
+- Boards: one per track and difficulty (24 × 3), and a Daily Run board per date and difficulty. Each player keeps only their best score per board.
 - Open it with the podium icon in the menu (it starts on the selected track and difficulty) or on the results screen (it starts on that run's board). In the overlay: ← / → track, ↑ / ↓ difficulty, Tab switches TRACKS / DAILY. It shows the top of the board, your own row (highlighted, also when you are below the visible list) and the player count.
 - No login: the first time, SET NAME asks for a 2-12 character nickname (any language). A random device id is stored in localStorage; changing the name renames all of your entries. A run finished before you set a name is submitted once you set one.
 - After each run the results screen shows `ONLINE RANK #n`, or `OFFLINE · NOT RANKED` when the server can't be reached; the game itself never waits for the network. Demo and tutorial runs are not submitted.
@@ -232,12 +251,12 @@ Menu: ← / → change track, ↑ / ↓ change pack, Space play, D daily run, Es
 - `js/post.js` - post effects (bleed, echo trails, inversion ripples) and screen transitions, with automatic quality steps.
 - `js/theme.js` - SIGNAL theme: palette, fonts, text helpers, frames, buttons, tags, hatching, grain, oscilloscope line, inversion.
 - `js/meta.js` - settings, difficulty table, profile/XP/levels, unlocks (skins, trails, tracks), achievements, ghost recording, share text.
-- `js/trans.js` - per-track song transitions (tunnel, zoom out, flip, spin, shatter, stutter, rewind, pixel, strobe, stretch, wave, mirror).
+- `js/trans.js` - per-track song transitions (tunnel, zoom out, flip, spin, shatter, stutter, rewind, pixel, strobe, stretch, wave, mirror, power cut, iris, slice, free fall, echo, warp).
 - `js/boss.js` - CORE boss phase: movement, beat patterns, damage, HUD bar.
 - `js/tutorial.js` - five-step tutorial.
 - `js/rank.js` - online leaderboards: device id and nickname, score submission, the RANKING overlay.
 - `js/screens.js` - settings, progress and calibration overlays, achievement toasts.
-- `js/tracks.js` - the 12 music tracks as data (melodies, chords, drum patterns, palettes), packs, per-track transitions, melody parser and track switching.
+- `js/tracks.js` - the 24 music tracks as data (melodies, chords, drum patterns, palettes), packs, per-track transitions, melody parser and track switching.
 - `js/audio.js` - WebAudio synth instruments, song-form sequencer, spectrum analyser, sound effects.
 - `js/modes.js` - DRIFT/RUNNER/ORBIT: mode switching, positioning, track-driven obstacle generation, collisions, demo pilot, mode drawing.
 - `js/game.js` - run state, DRIFT formations, gameplay rules, menu preview, input, update loop.
