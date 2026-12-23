@@ -8,6 +8,8 @@
 // (0-6 first octave, 7-d next), '-' = hold the previous note, '.' = rest.
 // hook: the drop melody (lead + chops). verse: the counter-melody for verses, intros and breakdowns.
 // saw: rhythm of the supersaw chords in drops (each hit lasts until the next one).
+// Optional flavour: swing (delay of off-beat 16ths, in 16ths), acid (resonant 303-style bass), hard (distorted kick),
+// bassJ (octave jump per step for the bass), perc (own percussion pattern, also heard in verses).
 const TRACKS=[
   {id:'neon',name:'Neon Drive',genre:'Melodic Trance',bpm:128,speed:1,hues:[188,318,32,268,150,60,205],
     key:57,mode:'minor',
@@ -142,18 +144,109 @@ const TRACKS=[
     kick:'x......x.x......',snare:'....x.......x...',hat:'x.x.x.x.x.x.x.x.',hat2:'.ox.xox..ox.xoxo',ohat:'..x...x...x...x.',
     bass:'x..x....x..x....',bass2:'x..x..x.x..x..x.',bassWave:'triangle',bassLen:1.5,bassOct:0,
     stab:'...x..x....x..x.',arp:null,
-    leadWave:'square',padWave:'sine',kickTail:0.32}
+    leadWave:'square',padWave:'sine',kickTail:0.32},
+  // ---------- series 4-6 ----------
+  {id:'umbra',name:'Umbra',genre:'Melodic Techno',bpm:124,speed:1.03,hues:[270, 220, 300, 190, 250, 330, 200],
+    key:64,mode:'phrygian',
+    prog:[[40,[59,64,67,71]],[36,[55,60,64,67]],[41,[57,60,65,69]],[38,[57,62,65,69]]],
+    scale:[64,67,69,71,74,76,79,81,83],
+    hook: '7..9..7..b..9.7.|7..9..7..c..9.7.|8..a..8..c..a.8.|8..a..8..d..a.6.|7..9..b..e..b.9.|7..9..c..e..c.9.|c..a..8..a..c.a.|d---a---8---6---',
+    verse:'4-------2-------|5-------2---0---|5-------3---1---|3-------1---6---|4-------2-------|5-------7---5---|8-------5---3---|6-------3---1---',
+    saw:'x..x..x..x..x.x.',chop:false,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'x.xxx.xxx.xxx.xx',ohat:'..x...x...x...x.',bass:'..x...x...x...x.',bass2:'.oxo.oxo.oxo.oxx',bassWave:'sawtooth',bassLen:0.8,bassOct:0,arp:'x..x..x..x..x.x.',arpWave:'sawtooth',arpSeq:[0,2,1,3],arpOct:12,leadWave:'sawtooth',padWave:'sine',kickTail:0.42},
+  {id:'orbiter',name:'Slow Orbit',genre:'Space Disco',bpm:114,speed:1.12,hues:[40, 280, 200, 320, 20, 170, 240],clap:true,vib:true,
+    key:60,mode:'dorian',
+    prog:[[36,[58,60,63,67]],[41,[57,60,63,65]],[39,[58,62,63,67]],[46,[58,62,65,69]]],
+    scale:[60,63,65,67,70,72,75,77,79],
+    hook: '7--9--b-----9---|a--c--a-----7---|9--b--d-----b---|d--a--8-----a---|7--9--b-----e---|c--a--c-----a---|b--9--b--d--b---|a-----8---6-----',
+    verse:'0---2---4---2---|3---5---7---5---|2---4---6---4---|3---1---3---6---|0---2---4---7---|5---3---5---7---|6---4---2---4---|3-------6-------',
+    saw:'x..x....x..x....',chop:true,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'x.xxx.xxx.xxx.xx',ohat:'..x...x...x...x.',bass:'x.x.x.x.x.x.x.x.',bass2:'x.x.x.x.x.x.x.xx',bassJ:'0010001000100010',bassWave:'sawtooth',bassLen:0.8,bassOct:0,arp:'x.x.x.x.x.x.x.x.',arpWave:'sawtooth',arpSeq:[0,1,2,3,2,1],arpOct:12,leadWave:'sawtooth',padWave:'sawtooth',kickTail:0.36},
+  {id:'phosphor',name:'Phosphor',genre:'Acid House',bpm:130,speed:0.98,hues:[110, 60, 160, 90, 40, 200, 130],acid:true,clap:true,
+    key:55,mode:'harmonic',
+    prog:[[43,[58,62,67,70]],[39,[58,63,67,70]],[36,[55,60,63,67]],[38,[57,62,66,69]]],
+    scale:[67,70,72,74,78,79,82,84,86],
+    hook: 'b.9.7...b.9.7.9.|c.9.7...c.9.7.9.|c.a.7...c.a.7.a.|b.8.6...b.8.6.8.|b.9.7...b.9.e---|c.9.7...e.c.9.7.|a.c.a.7.a.c.e---|d---b---8---6---',
+    verse:'4-------2---4---|5-------2---0---|3-------5---3---|4-------1-------|4-------7---4---|5-------7---5---|3---5---7---5---|6-------4-------',
+    saw:'..x..x....x..x..',chop:false,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'xoxoxoxoxoxoxoxo',ohat:'..x...x...x...x.',bass:'x.x..x.xx.x..x.x',bass2:'x.xxx.xxo.xx.xxo',bassJ:'0001000200010020',bassWave:'sawtooth',bassLen:0.9,bassOct:0,stab:'...x.....x......',arp:null,leadWave:'square',padWave:'triangle',kickTail:0.36},
+  {id:'parallax',name:'Parallax',genre:'Psytrance',bpm:142,speed:0.9,hues:[290, 170, 330, 60, 210, 20, 250],
+    key:54,mode:'phrygian',
+    prog:[[42,[57,61,66,69]],[43,[59,62,67,71]],[38,[57,62,66,69]],[40,[59,64,67,71]]],
+    scale:[66,69,71,73,76,78,81,83,85],
+    hook: '7.7.9.7.b.9.7.9.|8.8.a.8.c.a.8.a.|9.9.c.9.e.c.9.c.|d.d.a.d.8.a.d.a.|b.9.7.9.b.9.e---|c.a.8.a.c.a.f---|e.c.9.c.e.c.9.7.|d---a---8---d---',
+    verse:'0---2---4-------|1---3---5-------|2---5---7-------|6---3---1-------|4---2---7-------|5---3---8-------|5---7---9-------|8-------6-------',
+    saw:'x.....x.....x...',chop:true,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'ooxoooxoooxoooxo',ohat:'..x...x...x...x.',bass:'.xxx.xxx.xxx.xxx',bass2:'.xxx.xxx.xxx.xxx',bassWave:'sawtooth',bassLen:0.7,bassOct:0,arp:'xxxxxxxxxxxxxxxx',arpWave:'square',arpSeq:[0,3,1,3,2,3],arpOct:12,leadWave:'sawtooth',padWave:'triangle',kickTail:0.24},
+  {id:'corner',name:'Corner Store',genre:'Lo-fi House',bpm:116,speed:1.1,hues:[30, 200, 350, 150, 45, 260, 180],clap:true,swing:0.3,
+    key:58,mode:'major',
+    prog:[[39,[55,58,62,67]],[38,[57,60,62,65]],[36,[58,60,63,67]],[46,[57,62,65,69]]],
+    scale:[58,62,63,65,69,70,74,75,77],
+    hook: '9..7..a.....7...|9..8..b.....9...|a..8..c.....a...|b..9..7.........|9..a..c...e.c...|b..9..d...b.9...|a..c..a...8.7...|9-----b---9---7-',
+    verse:'2-----3-5-------|4-----2---1-----|3-----1---0-----|4-----2---------|5-----7---5-----|6-----4---2-----|5-----3---1-----|4---------------',
+    saw:'x..x......x.....',chop:true,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'.ox..ox..ox..oxo',ohat:'..x...x...x...x.',bass:'x.....x...x.....',bass2:'x..x..x...x..x..',bassWave:'triangle',bassLen:1.5,bassOct:0,stab:'..x....x..x.....',arp:null,leadWave:'triangle',padWave:'sine',kickTail:0.3},
+  {id:'velvet',name:'Velvet Motor',genre:'Nu Disco',bpm:120,speed:1.06,hues:[320, 40, 280, 10, 200, 340, 60],clap:true,swing:0.12,
+    key:59,mode:'dorian',
+    prog:[[47,[57,62,66,69]],[40,[56,59,62,64]],[45,[56,61,64,69]],[42,[57,61,64,66]]],
+    scale:[59,62,64,66,69,71,74,76,78],
+    hook: 'b.b..9b...9.7...|c.c..ac...a.7...|d.d..ad...a.8...|b.b..8b...8.6...|b.b..9b...d.e...|e.e..ce...c.a...|d.d..cd...a.8...|b---a---8---6---',
+    verse:'4---6-4-2-------|3---5-3-7-------|6---8-6-3-------|4---6-4-1-------|4---6-4-7-------|5---7-5-3-------|6---8-6-5-------|4---3---1---6---',
+    saw:'x..x..x...x..x..',chop:true,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'x.xxx.xxx.xxx.xx',ohat:'..x...x...x...x.',bass:'x.x.x.x.x.x.x.x.',bass2:'x.xxx.x.x.xxx.xx',bassJ:'0010001000100010',bassWave:'sawtooth',bassLen:0.8,bassOct:0,stab:'..x..x....x..x..',arp:null,leadWave:'sawtooth',padWave:'sine',kickTail:0.32},
+  {id:'marble',name:'Marble Run',genre:'Electro Swing',bpm:124,speed:1.03,hues:[45, 15, 190, 300, 70, 230, 340],swing:0.36,
+    key:62,mode:'harmonic',
+    prog:[[43,[58,62,67,70]],[38,[57,62,65,69]],[45,[57,61,64,69]],[38,[62,65,69,74]]],
+    scale:[62,65,67,69,73,74,77,79,81],
+    hook: 'a.c.e.c.a---7---|9.b.e.b.9---7---|b.d.b.8.6---8---|7.9.b.9.7-------|a.c.e.c.e---c---|b.9.7.9.b---e---|d.b.8.b.d---b---|e---b---9---7---',
+    verse:'3..5..3.0-------|2..4..2.0-------|1..4..1.6-------|0..2..4.2-------|5..3..5.7-------|4..2..4.7-------|6..4..6.8-------|7-------4-------',
+    saw:'..x...x...x...x.',chop:true,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'x..xx..xx..xx..x',ohat:'..x...x...x...x.',bass:'x...x...x...x...',bass2:'x..xx..xx..xx.xx',bassJ:'0000100000001000',bassWave:'triangle',bassLen:1.3,bassOct:0,stab:'..x...x...x...x.',arp:null,leadWave:'square',padWave:'triangle',kickTail:0.28},
+  {id:'sundial',name:'Sundial',genre:'Afro House',bpm:122,speed:1.05,hues:[25, 45, 340, 160, 10, 60, 200],
+    key:57,mode:'dorian',
+    prog:[[45,[60,64,67,69]],[40,[59,62,64,67]],[43,[59,62,67,71]],[38,[57,62,66,69]]],
+    scale:[57,60,62,64,67,69,72,74,76],
+    hook: '7..9..b..9.7....|b..8..d..b.8....|8..a..d..a.8....|a..c..e..c.a....|b..9..7..9.b.d..|d..b..8..b.d.b..|d..c..a..8.a.d..|c---a---9---7---',
+    verse:'4-------2-------|4-------1-------|3-------1-------|5-------0-------|4-------7-------|6-------4-------|6-------3-------|3-------0-------',
+    saw:'x..x..x.........',chop:true,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'xoxxxoxxxoxxxoxx',ohat:'..x...x...x...x.',perc:'x..x..x...x.xx..',bass:'x..x......x..x..',bass2:'x..x..x...x..x.x',bassWave:'triangle',bassLen:1.4,bassOct:0,arp:'x..x..x..x..x.x.',arpWave:'triangle',arpSeq:[0,1,3,2],arpOct:12,leadWave:'triangle',padWave:'sine',kickTail:0.34},
+  {id:'ember',name:'Emberline',genre:'Hardstyle',bpm:150,speed:0.86,hues:[10, 40, 350, 25, 280, 55, 0],hard:true,clap:true,
+    key:62,mode:'minor',
+    prog:[[38,[62,65,69,74]],[46,[58,62,65,70]],[36,[60,64,67,72]],[45,[57,60,64,69]]],
+    scale:[62,65,67,69,72,74,77,79,81],
+    hook: '7---9-b-b---9-7-|7---9-c-c---9-7-|8---a-d-d---a-8-|b---d-b-8---6---|e---b-9-b---e---|e---c-9-c---e---|d---a-8-a---d---|b---8---b---d---',
+    verse:'0---2---4-------|0---2---5-------|1---3---6-------|1---4---6-------|7---4---2-------|7---5---2-------|6---3---1-------|4-------6-------',
+    saw:'x...x.x.x...x.x.',chop:false,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'..x...x...x...x.',ohat:'..x...x...x...x.',bass:'..x...x...x...x.',bass2:'..xx..xx..xx..xx',bassWave:'sawtooth',bassLen:0.8,bassOct:0,arp:'x.x.x.x.x.x.x.x.',arpWave:'square',arpSeq:[0,1,2,3],arpOct:12,leadWave:'sawtooth',padWave:'triangle',kickTail:0.3},
+  {id:'blade',name:'Switchblade',genre:'Neurofunk',bpm:174,speed:0.73,hues:[180, 300, 210, 0, 150, 270, 195],reese:true,
+    key:61,mode:'phrygian',
+    prog:[[37,[61,64,68,73]],[38,[57,62,66,69]],[37,[61,64,68,73]],[47,[59,62,66,71]]],
+    scale:[61,64,66,68,71,73,76,78,80],
+    hook: '7.....9.b...7...|c.....a.8...a...|b.....9.7...9...|d.....a.8...6...|7..7..9.b..9.e..|c..c..a.8..a.c..|b..b..9.7..9.b..|d---a---8---a---',
+    verse:'0-------4-------|1-------5-------|2-------4-------|3-------6-------|7-------4-------|5-------3-------|4-------2-------|3-------1-------',
+    saw:'x.....x...x.....',chop:true,kick:'x.........x.....',snare:'....x.......x...',hat:'x.x.x.x.x.x.x.x.',hat2:'xxoxxxoxxxoxxxox',bass:'x.......x.....x.',bass2:'x..x..x.x..x.xx.',bassWave:'sawtooth',bassLen:1.4,bassOct:0,arp:'x..x..x...x..x..',arpWave:'square',arpSeq:[0,2,1,3],arpOct:12,leadWave:'square',padWave:'triangle',kickTail:0.26},
+  {id:'comet',name:'Comet Tail',genre:'Happy Hardcore',bpm:166,speed:0.77,hues:[190, 50, 320, 120, 210, 30, 280],clap:true,
+    key:55,mode:'major',
+    prog:[[43,[59,62,67,71]],[38,[57,62,66,69]],[40,[59,64,67,71]],[36,[55,60,64,67]]],
+    scale:[67,71,72,74,78,79,83,84,86],
+    hook: 'b.9.7.9.b.b.b---|b.8.6.8.b.b.d---|c.9.7.9.c.c.e---|a.7.5.7.a.a.c---|e.b.9.b.e.d.b---|d.b.8.b.d.c.b---|e.c.9.c.e.c.9---|c---a---c---e---',
+    verse:'4---2---4---7---|4---1---4---6---|5---2---5---7---|5---3---5---7---|7---4---2---4---|6---4---1---4---|7---5---2---5---|3-------7-------',
+    saw:'..x...x...x...x.',chop:true,kick:'x...x...x...x...',snare:'....x.......x...',hat:'..x...x...x...x.',hat2:'xoxoxoxoxoxoxoxo',ohat:'..x...x...x...x.',bass:'..x...x...x...x.',bass2:'..x...x...x...x.',bassWave:'square',bassLen:1.2,bassOct:0,arp:'x.x.x.x.x.x.x.x.',arpWave:'square',arpSeq:[0,2,1,3],arpOct:12,leadWave:'sawtooth',padWave:'triangle',kickTail:0.24},
+  {id:'zero',name:'Zero Point',genre:'Hybrid Trap',bpm:144,speed:0.89,hues:[0, 260, 20, 220, 340, 280, 190],hard:true,
+    key:60,mode:'harmonic',
+    prog:[[36,[60,63,67,72]],[41,[56,60,65,68]],[44,[56,60,63,68]],[43,[59,62,67,71]]],
+    scale:[60,63,65,67,71,72,75,77,79],
+    hook: '7-7-..b.9...7...|a-a-..c.a...7...|c-c-..e.c...9...|b-b-..d.b...8...|e-e-..b.9...b...|e-e-..c.a...c...|c-c-..9.c...e...|d---b---8---6---',
+    verse:'0-----2-4-------|0-----3-5-------|2-----5-7-------|1-----4-6-------|4-----2-0-------|5-----3-0-------|7-----5-2-------|6-------4-------',
+    saw:'x.x...x.x...x...',chop:true,kick:'x.....x...x.....',snare:'........x.......',hat:'x.x.x.x.x.x.x.x.',hat2:'x.x.xxx.x.xxxxxx',bass:'x.........x.....',bass2:'x.....x...x.....',bassWave:'triangle',bassLen:4,bassOct:0,arp:'x..x..x.x..x..x.',arpWave:'triangle',arpSeq:[0,1,2,3],arpOct:12,leadWave:'sawtooth',padWave:'sawtooth',kickTail:0.34}
 ];
 // ---------- packs: groups of tracks, each with its own character ----------
 const PACKS=[
   {id:'light',name:'FIRST LIGHT',sub:'melodic · bright',tracks:['neon','deep','prism','glass']},
   {id:'over',name:'OVERCLOCK',sub:'fast · heavy',tracks:['bit','hyper','redline','static']},
-  {id:'glow',name:'AFTERGLOW',sub:'night · warm',tracks:['solar','tide','halcyon','swim']}
+  {id:'glow',name:'AFTERGLOW',sub:'night · warm',tracks:['solar','tide','halcyon','swim']},
+  {id:'field',name:'DEEP FIELD',sub:'hypnotic · space',tracks:['umbra','orbiter','phosphor','parallax']},
+  {id:'street',name:'SIDE STREET',sub:'groove · swing',tracks:['corner','velvet','marble','sundial']},
+  {id:'red',name:'REDSHIFT',sub:'hard · extreme',tracks:['ember','blade','comet','zero']}
 ];
 // signature transitions per track: [into a drop, into the breakdown] (see js/trans.js)
 const TRACK_TX={neon:['tunnel','zoomout'],deep:['stretch','wave'],prism:['shatter','flip'],glass:['mirror','zoomout'],
   bit:['pixel','strobe'],hyper:['rewind','spin'],redline:['strobe','stretch'],static:['stutter','pixel'],
-  solar:['rewind','flip'],tide:['wave','mirror'],halcyon:['spin','tunnel'],swim:['stutter','shatter']};
+  solar:['rewind','flip'],tide:['wave','mirror'],halcyon:['spin','tunnel'],swim:['stutter','shatter'],
+  umbra:['iris','echo'],orbiter:['warp','zoomout'],phosphor:['crt','pixel'],parallax:['echo','spin'],
+  corner:['rewind','crt'],velvet:['slice','mirror'],marble:['fall','flip'],sundial:['warp','wave'],
+  ember:['shatter','iris'],blade:['slice','stutter'],comet:['tunnel','fall'],zero:['fall','strobe']};
 {const order=PACKS.flatMap(P=>P.tracks);
   TRACKS.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
   for(const T of TRACKS){T.pack=PACKS.findIndex(P=>P.tracks.includes(T.id));T.tx=TRACK_TX[T.id]}}
@@ -167,7 +260,8 @@ function setTrack(i){
 const hueOf=p=>(track.hues[p%track.hues.length]+Math.floor(p/track.hues.length)*40)%360;
 const dailyTrack=()=>today()%TRACKS.length;
 // melody string -> per-step events {m: midi note, l: length in 16ths}
-const SCALES={minor:[0,2,3,5,7,8,10],major:[0,2,4,5,7,9,11]};
+const SCALES={minor:[0,2,3,5,7,8,10],major:[0,2,4,5,7,9,11],
+  dorian:[0,2,3,5,7,9,10],phrygian:[0,1,3,5,7,8,10],harmonic:[0,2,3,5,7,8,11]};
 const degNote=(T,d)=>T.key+12*Math.floor(d/7)+SCALES[T.mode][d%7];
 const melCache={};
 function melody(T,name){
