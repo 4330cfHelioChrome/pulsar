@@ -1,6 +1,6 @@
 // Pulsar - WebAudio synth engine, pattern sequencer, sound effects, spectrum analyser
 'use strict';
-let AC=null,out,comp,music,secG,musicLP,musicVol,tapeOn=false,sfxBus,bassBus,duck,delayIn,delayNode,delay2,revIn,hatPan,ohatPan,B,sawF,sawL,sawR,noiseBuf,analyser,muted=store.get('pulsar.mute',false);
+let AC=null,out,comp,music,secG,musicLP,musicVol,tapeOn=false,sfxBus,bassBus,duck,delayIn,delayNode,delay2,revIn,hatPan,ohatPan,hardIn,B,sawF,sawL,sawR,noiseBuf,analyser,muted=store.get('pulsar.mute',false);
 const freq=new Uint8Array(128);
 const fft={bass:0,mid:0,high:0,live:false};
 function initAudio(){
@@ -20,6 +20,9 @@ function initAudio(){
   // bass bus runs through a soft tanh saturator for warmth and presence on small speakers
   bassBus=AC.createGain();const drive=AC.createWaveShaper(),cv=new Float32Array(1024);
   for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(x*2.2)/2.2*1.25}drive.curve=cv;drive.oversample='2x';bassBus.connect(drive);drive.connect(music);
+  // hard kick: driven into a tanh clipper, then tamed on top
+  hardIn=AC.createGain();hardIn.gain.value=4;const hc=AC.createWaveShaper(),hv=new Float32Array(1024);
+  for(let i=0;i<1024;i++)hv[i]=Math.tanh((i/511.5-1)*3)*0.33;hc.curve=hv;hc.oversample='2x';hardIn.connect(hc);hc.connect(filt('lowpass',4200,0.7,music));
   duck=AC.createGain();duck.connect(music); // sidechain bus (chords, pads, reverb and delay returns): pumps on every kick
   // ping-pong delay: first echo left, second right, feeding back; band-limited so repeats stay out of the bass and the hats
   delayIn=AC.createGain();delayIn.gain.value=0.3;
@@ -80,7 +83,7 @@ function noise(t,dur,type,f,vol,q,dest,loop){
 const I={
   // dk: sidechain depth (gain the duck bus dips to). Fast dip, then an exponential release over about half a beat,
   // so chords, pads and the reverb/delay returns pump in time instead of snapping back linearly
-  kick(t,v,dk=0.25){const T=track,n=gn(music),tail=T.kickTail;env(n,t,0.002,0.95*v,tail);
+  kick(t,v,dk=0.25){const T=track,n=gn(T.hard?hardIn:music),tail=T.kickTail;env(n,t,0.002,0.95*v,tail);
     const o=osc(T.chip?'square':'sine',T.chip?220:155,t,tail+0.05,T.chip?filt('lowpass',900,1,n):n);o.frequency.exponentialRampToValueAtTime(T.chip?55:42,t+(T.chip?0.07:0.13));
     bassBus.gain.setTargetAtTime(0.12,t,0.002);bassBus.gain.setTargetAtTime(1,t+0.03,SPB*0.1);
     duck.gain.setTargetAtTime(dk,t,0.003);duck.gain.setTargetAtTime(1,t+0.03,SPB*0.15)},
@@ -94,6 +97,7 @@ const I={
   bass(t,m,dur,v,wob){const T=track,n=gn(bassBus);env(n,t,0.005,0.3*v,dur);
     if(wob){const f=filt('lowpass',600,7,n),l=AC.createOscillator(),lg=AC.createGain();l.type='triangle';l.frequency.value=wob;lg.gain.value=520;l.connect(lg);lg.connect(f.frequency);l.start(t);l.stop(t+dur+0.05);
       for(const d of [-14,0,14]){const o=osc('sawtooth',mtof(m),t,dur,f);o.detune.value=d}osc('sine',mtof(m-12),t,dur,n);return}
+    if(T.acid){const f=filt('lowpass',500,15,n);f.frequency.setValueAtTime(v>0.8?2600:1300,t);f.frequency.exponentialRampToValueAtTime(260,t+Math.max(0.09,dur));osc('sawtooth',mtof(m),t,dur,f);osc('sine',mtof(m),t,dur,n);return}
     if(T.reese){const f=filt('lowpass',520,3,n);for(const d of [-16,0,16]){const o=osc('sawtooth',mtof(m),t,dur,f);o.detune.value=d}return}
     const f=filt('lowpass',2200,6,n);f.frequency.setValueAtTime(T.chip?3000:2400,t);f.frequency.exponentialRampToValueAtTime(T.chip?1200:240,t+dur);
     osc(T.bassWave,mtof(m),t,dur,f);const o=osc(T.bassWave,mtof(m),t,dur,f);o.detune.value=9},
@@ -119,7 +123,7 @@ const I={
   // supersaw chord for one bar: 2 detuned saws per tone on each side (1 square per side for chip), into the sidechain bus.
   // Oscillators run the whole bar and the pattern gates the volume (cheap for busy gates)
   saw(t,tones,pat,v=1,cut=5200,steps=16){const w=track.chordWave||'sawtooth',sq=w==='square',a=(sq?0.028:0.029)*v,q=SPB/4,gates=[];
-    for(let i=0;i<steps;i++)if(pat[i]==='x'){let l=1;while(i+l<16&&pat[i+l]!=='x')l++;gates.push([t+i*q,Math.min(l,steps-i)*q*0.92])}
+    for(let i=0;i<steps;i++)if(pat[i]==='x'){let l=1;while(i+l<16&&pat[i+l]!=='x')l++;gates.push([t+(i+(i&1?track.swing||0:0))*q,Math.min(l,steps-i)*q*0.92])}
     if(!gates.length)return;const end=gates[gates.length-1][0]+gates[gates.length-1][1];
     for(const[g0]of gates){sawF.frequency.setValueAtTime(cut*1.6,g0);sawF.frequency.exponentialRampToValueAtTime(cut,g0+0.12)}
     for(const side of [sawL,sawR]){const n=AC.createGain();n.gain.value=0.0001;n.connect(side);
@@ -143,6 +147,9 @@ const I={
     s.fl.frequency.setValueAtTime(400,t);s.fl.frequency.exponentialRampToValueAtTime(7000,t+d);rv(s.n,0.4)},
   glass(t){rv(noise(t,0.5,'highpass',4000,0.35,0.7,music).n,0.5);for(let i=0;i<5;i++){const n=gn(music);rv(n,0.6);env(n,t+i*0.012,0.002,0.07,0.5);osc('sine',2200+i*913%2900,t+i*0.012,0.55,n)}},
   blips(t,d){const sc=track.scale;for(let i=0;i<8;i++){const n=gn(music);env(n,t+i*d/8,0.002,0.06,d/10);osc('square',mtof(sc[i%sc.length]+12+(i>3?12:0)),t+i*d/8,d/9,n)}},
+  crt(t,d){const n=gn(music);env(n,t,0.004,0.16,d);const o=osc('triangle',3200,t,d,n);o.frequency.exponentialRampToValueAtTime(60,t+d);noise(t+d,0.12,'highpass',3000,0.25,1,music)},
+  drop(t,d){const n=gn(music);env(n,t,0.01,0.2,d);const o=osc('sine',900,t,d,n);o.frequency.exponentialRampToValueAtTime(70,t+d)},
+  slices(t,d){for(let i=0;i<6;i++)noise(t+i*d/6,d/9,'highpass',2500+i*900,0.26,2,i%2?hatPan:ohatPan)},
   stut(t,d){for(let i=0;i<8;i++)noise(t+i*d/8,d/12,'bandpass',900+(i%4)*700,0.3,1.5,music)},
   perc(t,v,f=320){const n=gn(music);env(n,t,0.002,0.3*v,0.14);const o=osc('sine',f,t,0.16,n);o.frequency.exponentialRampToValueAtTime(f*0.44,t+0.12)}, // also the fill toms
   sweep(t,dur){const s=noise(t,dur,'bandpass',300,0.3,2,music,true);s.n.gain.cancelScheduledValues(t);s.n.gain.setValueAtTime(0.001,t);s.n.gain.linearRampToValueAtTime(0.28,t+dur);s.n.gain.linearRampToValueAtTime(0,t+dur+0.03);s.fl.frequency.setValueAtTime(300,t);s.fl.frequency.exponentialRampToValueAtTime(9000,t+dur)},
@@ -200,6 +207,7 @@ const SECLVL={intro:0.7,verse:0.78,break:0.85}; // drops play at 1
 // force: a section name played in a loop (menu preview), without builds or fills
 function playStep(step,t,force){
   if(step<0){if(step%4===0)I.click(t);return}
+  if(track.swing&&step&1)t+=track.swing*SPB/4;
   const T=track,beat=step>>2,s=step&3,st=step%16,p=phaseOf(beat),ib=beat%PB,bar=ib>>2,pos=ib*4+s;
   const sec=force||secOf(p),next=force?sec:secOf(p+1),drop=!!DROP[sec],brk=sec==='break',intro=sec==='intro',verse=sec==='verse';
   const ch=T.prog[Math.floor(beat/4)%T.prog.length],last=!force&&bar===7,build=last&&!!DROP[next],cut=build&&ib>=30;
@@ -223,12 +231,12 @@ function playStep(step,t,force){
   if(brk&&bar<4){if(s===0)I.hat(t,0.5)}
   else if((v=vel(drop?T.hat2:T.hat,st)))I.hat(t,(intro?v*0.6:v)*hum);
   if(drop&&(v=vel(T.ohat,st)))I.ohat(t,v);
-  if((sec==='drop2'||sec==='boss')&&!build&&(v=vel(PERC,st)))I.perc(t,v);
+  if((sec==='drop2'||sec==='boss'||T.perc&&(drop||verse))&&!build&&(v=vel(T.perc||PERC,st)))I.perc(t,T.perc?v*0.7:v,T.perc?[320,392,262][(st>>1)%3]:320);
   // bass: boss drops wobble in eighths
   const bassOn=!cut&&!(intro&&bar<4)&&!(brk&&bar<4);
   if(bassOn){
     if(sec==='boss'){if(st%8===0)I.bass(t,ch[0]+T.bassOct,SPB*2*0.95,1,2/SPB)}
-    else if((v=vel(drop?T.bass2:T.bass,st)))I.bass(t,ch[0]+T.bassOct,SPB/4*T.bassLen,v);
+    else if((v=vel(drop?T.bass2:T.bass,st)))I.bass(t,ch[0]+T.bassOct+(T.bassJ?12*T.bassJ[st]:0),SPB/4*T.bassLen,v);
   }
   // harmony: pads everywhere (quieter in drops), supersaw chords in drops, arps in verses/intro/drop 2
   if(st===0&&beat%4===0&&!drop)I.pad(t,ch[1],4*SPB,brk?1.4:1);
@@ -240,6 +248,7 @@ function playStep(step,t,force){
   // signature transition cue on the last beat before a drop / breakdown
   if(!force&&last&&ib===31&&s===0){const tk=txFor(p+1);
     if(tk==='rewind')I.rewind(t,SPB);else if(tk==='stutter')I.stut(t,SPB);else if(tk==='shatter')I.glass(t+SPB);else if(tk==='pixel')I.blips(t,SPB);
+    else if(tk==='crt')I.crt(t+SPB*0.5,SPB*0.5);else if(tk==='fall')I.drop(t+SPB*0.3,SPB*0.7);else if(tk==='slice')I.slices(t,SPB);
     else if(tk)I.whoosh(t+SPB*0.4,SPB*0.6)}
   if(build&&ib>=30)return;
   // drop 2 lifts its second half with an octave layer on the lead, the boss drop has it throughout;
